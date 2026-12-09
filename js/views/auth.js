@@ -1,0 +1,70 @@
+import { html, friendlyError, validate } from '../lib/format.js';
+import { icon, toast, formData } from '../ui.js';
+import * as api from '../api.js';
+
+export function render(root, { query }) {
+  let mode = ['signup', 'forgot'].includes(query.mode) ? query.mode : 'signin';
+  const draw = () => {
+    root.innerHTML = html`<section class="auth-wrap">
+      <div class="auth-hero">
+        <div class="auth-logo">${icon('building')}</div>
+        <h1>MyBuilding</h1>
+        <p>הבניין שלכם, במקום אחד. הודעות, השאלות, עזרה הדדית ותקלות – בלי לאבד דבר בקבוצת הוואטסאפ.</p>
+      </div>
+      <div class="card auth-card">
+        ${mode === 'forgot' ? html`<h2 class="sec-title">איפוס סיסמה</h2>
+          <p class="small">כתבו את האימייל שאיתו נרשמתם. נשלח אליו קישור לבחירת סיסמה חדשה.</p>` : html`<div class="seg" role="tablist">
+          <button role="tab" class="${mode === 'signin' ? 'on' : ''}" data-mode="signin" aria-selected="${mode === 'signin'}">כניסה</button>
+          <button role="tab" class="${mode === 'signup' ? 'on' : ''}" data-mode="signup" aria-selected="${mode === 'signup'}">הרשמה</button>
+        </div>`}
+        <form id="authForm" novalidate>
+          ${mode === 'signup' ? html`<label class="field"><span>שם מלא</span>
+            <input name="full_name" autocomplete="name" required maxlength="80"></label>` : ''}
+          <label class="field"><span>אימייל</span>
+            <input name="email" type="email" dir="ltr" autocomplete="email" required></label>
+          ${mode !== 'forgot' ? html`<label class="field"><span>סיסמה</span>
+            <input name="password" type="password" dir="ltr" autocomplete="${mode === 'signup' ? 'new-password' : 'current-password'}" required minlength="6"></label>` : ''}
+          <p class="form-error" role="alert"></p>
+          <button class="btn primary block" type="submit">${mode === 'signup' ? 'יצירת חשבון' : mode === 'forgot' ? 'שליחת קישור' : 'כניסה'}</button>
+        </form>
+        ${mode === 'signin' ? html`<button class="btn ghost block" data-mode="forgot">שכחתי סיסמה</button>` : ''}
+        ${mode === 'forgot' ? html`<button class="btn ghost block" data-mode="signin">חזרה לכניסה</button>` : ''}
+      </div></section>`.s;
+    root.querySelectorAll('[data-mode]').forEach((b) => b.onclick = () => { mode = b.dataset.mode; draw(); });
+    root.querySelector('#authForm').onsubmit = submit;
+  };
+
+  async function submit(e) {
+    e.preventDefault();
+    const form = e.target, err = form.querySelector('.form-error'), btn = form.querySelector('button[type=submit]');
+    if (mode === 'forgot') {
+      const email = form.email.value.trim();
+      if (!/^\S+@\S+\.\S+$/.test(email)) { err.textContent = 'כתובת אימייל לא תקינה'; return; }
+      btn.disabled = true; err.textContent = '';
+      try {
+        await api.requestPasswordReset(email);
+        // same message whether or not the address exists (does not reveal who is registered)
+        form.outerHTML = html`<p class="success-box" role="status">אם הכתובת רשומה – נשלח אליה קישור. פתחו את המייל <b>בטלפון הזה</b> ולחצו על הקישור.</p>`.s;
+      } catch (ex) { err.textContent = friendlyError(ex); btn.disabled = false; }
+      return;
+    }
+    const { values, error } = validate(formData(form), {
+      ...(mode === 'signup' ? { full_name: { label: 'שם מלא', required: true, min: 2, max: 80 } } : {}),
+      email: { label: 'אימייל', required: true, max: 200 },
+      password: { label: 'סיסמה', required: true, min: 6, max: 72 },
+    });
+    if (error) { err.textContent = error; return; }
+    if (!/^\S+@\S+\.\S+$/.test(values.email)) { err.textContent = 'כתובת אימייל לא תקינה'; return; }
+    btn.disabled = true; err.textContent = '';
+    try {
+      if (mode === 'signup') {
+        const data = await api.signUp(values.email, values.password, values.full_name);
+        if (!data.session) { toast('נשלח אליך מייל לאישור החשבון. לאחר האישור אפשר להתחבר.', 'success'); mode = 'signin'; draw(); }
+      } else {
+        await api.signIn(values.email, values.password);
+      }
+      // onAuthStateChange in app.js loads context and routes
+    } catch (ex) { err.textContent = friendlyError(ex); btn.disabled = false; }
+  }
+  draw();
+}
