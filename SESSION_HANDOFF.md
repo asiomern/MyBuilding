@@ -1,6 +1,18 @@
 # SESSION_HANDOFF – מצב הפרויקט להמשך עבודה
 
-**עודכן:** 2026-12-09 · **מצב:** העבודה הושהתה לבקשת בעלת הפרויקט. אין פיתוח ואין פרסום עד שתאשר.
+**עודכן:** 2026-12-09 (ערב) · **מצב:** האפליקציה פורסמה ב-GitHub Pages לבדיקה אישית בלבד, בלי דיירים. אין פיתוח בלי אישור.
+
+## ✅ פורסם
+- **כתובת קבועה:** https://asiomern.github.io/MyBuilding/
+- **מאגר:** https://github.com/asiomern/MyBuilding (ציבורי, ענף `main`, Pages מהשורש). חשבון GitHub: `asiomern`. GitHub CLI מחובר במחשב.
+- **אומת אחרי הפרסום:**
+  - מסך הכניסה נטען בטלפון (390px), בלי גלילה הצידה.
+  - Supabase עונה, כולל הודעת שגיאה בעברית.
+  - ה-Service Worker פעיל ב-scope `/MyBuilding/` וה-manifest תקין.
+  - axe: אין ממצאים חמורים. אין שגיאות JS.
+  - `secrets/vapid.json` מחזיר 404 (לא פורסם).
+- **מוחרג מ-Git:** `secrets/`, `KEY/` (תיקייה עם קובץ ריק בלבד), `node_modules/`, `tests/screenshots/`, `*.zip`.
+- **עדכון האתר:** `git add -A && git commit -m "..." && git push`. GitHub Pages מתעדכן תוך 1–2 דקות.
 
 > **לסוכן שממשיך:** כשבעלת הפרויקט כותבת "בוא נמשיך בפיתוח MyBuilding", קרא את הקובץ הזה והתחל במשימה 1 שברשימה למטה.
 > **עקרונות עבודה:**
@@ -21,7 +33,7 @@
 | נתוני בדיקה | **נמחקו** (68 בניינים, 103 משתמשים). אומת: 0 נשארו. 24 טבלאות, כולן עם RLS. 83 כללי הרשאה, 42 פונקציות (תקין; 43 מקומית בגלל stub של `gen_random_bytes`), 46 טריגרים, 2 באקטים פרטיים |
 | Confirm email | **מופעל** מחדש. אומת ב-API: `mailer_autoconfirm: false` |
 | SMTP | **Brevo** (תוכנית חינמית) הוגדר ב-Authentication ← SMTP |
-| URL Configuration | זמני: Site URL `http://localhost:8080`, Redirect `http://localhost:8080/**`. **יש להחליף בכתובת GitHub Pages** |
+| URL Configuration | **ממתין לבעלת הפרויקט:** Site URL `https://asiomern.github.io/MyBuilding/`, Redirect URLs: `https://asiomern.github.io/MyBuilding/**`. אפשר להשאיר גם את `http://localhost:8080/**` |
 | בדיקת מייל אימות בפועל | **טרם בוצעה.** העבודה נעצרה רגע לפני ההרשמה |
 | Push: Edge Function, Secrets ו-Webhook | **טרם הוגדר.** ראו `PUSH_SETUP.md` |
 | גיבוי | תוכנית Free, בלי גיבוי אוטומטי. ראו `BACKUP.md` |
@@ -48,18 +60,18 @@
 - **לא נבדק בפועל:** משלוח Push לטלפון, וקבלת מייל אמיתי של אימות ושל איפוס.
 
 ## 5. סדר העבודה להמשך (פעולה אחת בכל פעם)
-1. **הכנת הפרויקט ל-GitHub:**
+1. ✅ **(בוצע) הכנת הפרויקט ל-GitHub:**
    - `git init`, ובדיקה ש-`.gitignore` פועל (`git status` לא מציג את `secrets/`).
    - קבצים שמתאימים לאתר: `index.html`, `css/`, `js/`, `assets/`, `manifest.webmanifest`, `sw.js`.
    - נתיבים יחסיים: כבר תקין. ה-SW וה-manifest משתמשים ב-`./`.
    - כדאי לשקול קובץ `.nojekyll`.
    - האתר יהיה בכתובת `https://<user>.github.io/<repo>/`, בתת-תיקייה. לבדוק שה-scope של ה-SW מתאים.
-2. **בדיקת אבטחה לפני הפרסום:** סריקה חוזרת של סודות, וצפייה ברשימת הקבצים שתעלה (`git ls-files`).
-3. **העלאה:**
+2. ✅ **(בוצע) בדיקת אבטחה לפני הפרסום:** סריקה חוזרת של סודות, וצפייה ברשימת הקבצים שתעלה (`git ls-files`).
+3. ✅ **(בוצע) העלאה:**
    - מאגר **ציבורי**, כי GitHub Pages חינמי מחייב מאגר ציבורי. לכן חשוב שאין סודות.
    - GitHub CLI (`gh`) מותקן במחשב.
    - **רק באישור.**
-4. **Supabase ← URL Configuration:**
+4. ⏳ **הבא בתור: Supabase ← URL Configuration:**
    - Site URL: כתובת ה-Pages.
    - Redirect URLs: כתובת ה-Pages עם `/**`. אפשר להשאיר גם את localhost.
 5. **בדיקת האתר החי:** טעינה, Service Worker ו-manifest, בלי שגיאות JS.
