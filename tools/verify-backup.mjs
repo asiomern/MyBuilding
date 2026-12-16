@@ -46,7 +46,7 @@ try {
     if (rows.length) {   // only the columns present in the backup, so newer columns keep their defaults
       const tcols = (await db.query(`select column_name c from information_schema.columns where table_schema='public' and table_name=$1`, [t])).rows.map((r) => r.c);
       const cols = Object.keys(rows[0]).filter((c) => tcols.includes(c)).map((c) => `"${c}"`).join(',');
-      await db.query(`insert into public.${t} (${cols}) select ${cols} from json_populate_recordset(null::public.${t}, $1::json)`, [JSON.stringify(rows)]);
+      await db.query(`insert into public.${t} (${cols}) overriding system value select ${cols} from json_populate_recordset(null::public.${t}, $1::json)`, [JSON.stringify(rows)]);
     }
     const c = Number((await db.query(`select count(*) c from public.${t}`)).rows[0].c);
     check(c === n, `restore ${t}: ${c}/${n}`);
