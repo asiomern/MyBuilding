@@ -7,6 +7,13 @@
 -- TEST project now. Production only with the V2 release, after emptying push_outbox (no old notifications).
 -- =====================================================================
 
+-- One transaction: either everything is applied or nothing.
+-- All four tables are locked up front, in one statement, so a parallel reader (open app, Realtime,
+-- the dashboard) cannot cause a deadlock halfway. If they are busy, wait at most 15 s and fail cleanly.
+begin;
+set local lock_timeout = '15s';
+lock table public.profiles, public.parking_offers, public.posts, public.push_outbox in access exclusive mode;
+
 -- 1. V2 welcome tour shown once per resident (existing residents see it once as "what's new")
 alter table public.profiles add column if not exists onboarded_v2_at timestamptz;
 
@@ -126,3 +133,5 @@ end $$;
 revoke all on function public.push_dispatch() from public, anon, authenticated;
 drop trigger if exists push_dispatch on public.push_outbox;
 create trigger push_dispatch after insert on public.push_outbox for each row execute function public.push_dispatch();
+
+commit;
