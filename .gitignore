@@ -5,3 +5,5 @@ tests/screenshots/
 *.zip
 KEY/
 .preview/
+password.txt
+*.pem
