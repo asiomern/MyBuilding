@@ -1,0 +1,2 @@
+Heebo (c) The Heebo Project Authors, licensed under the SIL Open Font License 1.1: https://openfontlicense.org
+Source: Google Fonts (hebrew + latin subsets, variable weight 400-800). Hosted locally, no external CDN.

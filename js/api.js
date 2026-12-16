@@ -235,3 +235,12 @@ export const sendFeedback = ({ kind, message }) => sb.from('app_feedback').inser
 
 export const savePushSubscription = (s) => sb.rpc('save_push_subscription', { p_endpoint: s.endpoint, p_p256dh: s.keys.p256dh, p_auth: s.keys.auth }).then(must);
 export const deletePushSubscription = (endpoint) => sb.from('push_subscriptions').delete().eq('endpoint', endpoint).then(must);
+
+// ---------- V2 parking ----------
+export const reserveParking = (id) => sb.rpc('reserve_parking', { p_offer: id }).then(must);
+export const releaseParking = (id) => sb.rpc('release_parking', { p_offer: id }).then(must);
+export const listParking = () => sb.from('parking_offers').select('*').eq('building_id', bid())
+  .gt('ends_at', new Date().toISOString()).in('status', ['available', 'pending', 'booked']).order('starts_at').then(must);
+export const publishParking = (row) => insert('parking_offers', row);
+export const lastSpotLabel = () => sb.from('parking_offers').select('spot_label').eq('building_id', bid()).eq('owner_id', me())
+  .order('created_at', { ascending: false }).limit(1).then(must).then((r) => r[0]?.spot_label || '');

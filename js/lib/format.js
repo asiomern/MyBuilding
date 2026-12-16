@@ -72,6 +72,8 @@ export function validate(values, rules) {
 /** Maps Postgres/Supabase errors to friendly Hebrew messages. */
 export function friendlyError(e) {
   const m = (e?.message || String(e || '')).toLowerCase();
+  if (m.includes('taken')) return 'אופס, מישהו הקדים אותך. החניה כבר נתפסה';
+  if (m.includes('48 שעות')) return 'אפשר לפרסם חניה עד 48 שעות מראש';
   if (m.includes('invalid login credentials')) return 'אימייל או סיסמה שגויים';
   if (m.includes('email not confirmed')) return 'יש לאשר את כתובת האימייל (נשלח אליך מייל)';
   if (m.includes('user already registered')) return 'כתובת האימייל כבר רשומה. נסו להתחבר';

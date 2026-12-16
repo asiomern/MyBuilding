@@ -39,13 +39,16 @@ import * as searchView from './views/search.js';
 import * as tourView from './views/tour.js';
 import * as feedbackView from './views/feedback.js';
 import * as newPasswordView from './views/newpassword.js';
+import * as parkingNewView from './views/parking-new.js';
+import * as howView from './views/how.js';
+import * as meView from './views/me.js';
 import { notifyDevice, syncPush } from './pwa.js';
 
 const ROUTES = [
   ['/login', authView, { public: true }],
   ['/onboarding', onboardingView, { noBuilding: true }],
   ['/home', homeView], ['/community', communityView], ['/board', boardView],
-  ['/parking', parkingView], ['/pros', prosView], ['/group-buys', groupBuysView], ['/polls', pollsView],
+  ['/parking', parkingView], ['/parking/new', parkingNewView], ['/how', howView], ['/me', meView], ['/pros', prosView], ['/group-buys', groupBuysView], ['/polls', pollsView],
   ['/calendar', calendarView], ['/committee', committeeView], ['/messages', messagesView], ['/messages/:uid', messagesView],
   ['/new', composeView], ['/edit/:id', composeView],
   ['/post/:id', postView],
@@ -105,27 +108,21 @@ function renderChrome(path) {
   document.body.classList.toggle('signed-out', !signedIn);
   const header = document.getElementById('topbar'), nav = document.getElementById('tabbar');
   if (!signedIn) { header.innerHTML = ''; nav.innerHTML = ''; return; }
-  const others = state.memberships.filter((m) => m.status === 'approved');
-  header.innerHTML = html`
-    <a class="brand" href="#/home">${icon('building')}<span>MyBuilding</span></a>
-    ${inBuilding ? html`<label class="building-switch">
-      <span class="sr-only">בניין נוכחי</span>
-      <select id="buildingSelect" ${others.length < 2 ? 'disabled' : ''}>
-        ${others.map((m) => html`<option value="${m.building_id}" ${m.building_id === state.building?.id ? 'selected' : ''}>${m.building.name}</option>`)}
-      </select></label>` : ''}
-    ${inBuilding ? html`<a class="icon-btn msg-btn" href="#/messages" aria-label="הודעות פרטיות${state.unreadMsgs ? ` (${state.unreadMsgs} חדשות)` : ''}">${icon('mail')}${state.unreadMsgs ? html`<b class="badge">${state.unreadMsgs > 9 ? '9+' : state.unreadMsgs}</b>` : ''}</a>` : ''}`.s;
-  header.querySelector('#buildingSelect')?.addEventListener('change', async (e) => { await selectBuilding(e.target.value); go('#/home'); });
+  document.body.classList.toggle('wizard-mode', path === '/parking/new');
+  header.innerHTML = inBuilding ? html`
+    <a class="top-title" href="#/home">${icon('building')}<span>${state.building.name}</span></a>
+    <a class="bell" href="#/notifications" aria-label="התראות${state.unread ? ` (${state.unread} חדשות)` : ''}">${icon('bell')}${state.unread ? html`<b class="badge">${state.unread > 9 ? '9+' : state.unread}</b>` : ''}</a>`.s
+    : html`<span class="top-title">${icon('building')}<span>MyBuilding</span></span>`.s;
 
-  const tab = (href, ic, label, extra = '') => {
-    const active = path === href.slice(1) || (href === '#/community' && ['/post', '/issue', '/board', '/parking', '/pros', '/group-buys', '/polls', '/calendar', '/committee', '/messages', '/admin'].some((p) => path.startsWith(p)));
-    return html`<a href="${href}" class="tab ${active ? 'active' : ''} ${extra}" ${active ? 'aria-current="page"' : ''}>${icon(ic)}<span>${label}</span></a>`;
-  };
+  // V2: three items only. "My area" also covers profile, messages, notifications, admin.
+  const area = (p) => ['/how', '/tour'].includes(p) ? 'how'
+    : ['/me', '/profile', '/messages', '/notifications', '/admin', '/feedback'].some((x) => p.startsWith(x)) ? 'me' : 'home';
+  const cur = area(path);
+  const tab = (key, href, ic, label) => html`<a href="${href}" class="tab ${cur === key ? 'active' : ''}" ${cur === key ? 'aria-current="page"' : ''}>${icon(ic)}<span>${label}</span></a>`;
   nav.innerHTML = inBuilding ? html`
-    ${tab('#/home', 'home', 'בית')}
-    ${tab('#/community', 'users', 'קהילה')}
-    <a href="#/new" class="tab tab-new ${path === '/new' ? 'active' : ''}" aria-label="פרסום חדש">${icon('plus')}<span>פרסום חדש</span></a>
-    <a href="#/notifications" class="tab ${path === '/notifications' ? 'active' : ''}">${icon('bell')}<span>התראות</span>${state.unread ? html`<b class="badge" aria-label="${state.unread} חדשות">${state.unread > 9 ? '9+' : state.unread}</b>` : ''}</a>
-    ${tab('#/profile', 'user', 'פרופיל')}`.s : '';
+    ${tab('home', '#/home', 'home', 'בית')}
+    ${tab('how', '#/how', 'chat', 'איך משתמשים?')}
+    ${tab('me', '#/me', 'user', 'האזור שלי')}`.s : '';
 }
 
 // ---------- context loading ----------

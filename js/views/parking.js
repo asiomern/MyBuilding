@@ -1,65 +1,97 @@
-// Parking sharing: owner offers a time window → neighbour taps "בקשה" → owner taps "אישור".
-import { html, fmtDateTime, fmtTime, toLocalInput, friendlyError } from '../lib/format.js';
-import { icon, toast, confirmDialog, empty } from '../ui.js';
-import { me, memberName, memberApt, isManager } from '../state.js';
+// V2 parking: free spots first, one tap to take one (atomic on the server), then "my parking".
+import { html, friendlyError } from '../lib/format.js';
+import { hhmm, dayName, remainingText, isSoon } from '../lib/time.js';
+import { icon, toast, confirmDialog } from '../ui.js';
+import { state, me, memberName, memberApt } from '../state.js';
 import * as api from '../api.js';
-import { liveList, bindForm } from './live.js';
-import { pageHead, addCard } from './module-ui.js';
+import { watch, watchDeletes } from '../realtime.js';
+import { parkingArt, successArt, arrowLeft, arrowRight } from './art.js';
 
-const STATUS = { available: ['פנויה', 'c-green'], pending: ['ממתינה לאישור', 'c-amber'], booked: ['תפוסה', 'c-gray'], cancelled: ['בוטלה', 'c-gray'] };
+const spotNum = (label) => (label.match(/\d+/)?.[0] || label).slice(0, 6);
+const when = (o) => `${dayName(o.starts_at)}, ${hhmm(o.starts_at)} עד ${hhmm(o.ends_at)}`;
+const who = (uid) => `${memberName(uid)}${memberApt(uid) ? `, דירה ${memberApt(uid)}` : ''}`;
 
 export async function render(root, { isCurrent }) {
-  const now = new Date(), later = new Date(Date.now() + 4 * 3600e3);
-  root.innerHTML = html`<section class="page">${pageHead('שיתוף חניות', 'car', 'חניה פנויה? שתפו אותה עם השכנים לכמה שעות.')}
-    ${addCard('פרסום חניה פנויה', html`
-      <label class="field"><span>איזו חניה?</span><input name="spot_label" required maxlength="40" placeholder="למשל: חניה 12, קומה ‎-1"></label>
-      <div class="grid2"><label class="field"><span>מתי מתפנה</span><input type="datetime-local" name="starts_at" required value="${toLocalInput(now)}"></label>
-      <label class="field"><span>עד מתי</span><input type="datetime-local" name="ends_at" required value="${toLocalInput(later)}"></label></div>
-      <label class="field"><span>הערה (לא חובה)</span><input name="note" maxlength="300"></label>`, 'פרסום')}
-    <div id="list" class="list"></div></section>`.s;
+  document.body.classList.remove('wizard-mode');
+  root.innerHTML = html`<div id="pk">
+    <div class="v2-head"><a class="back-btn" href="#/home">${arrowRight()} בית</a><h1>חניות</h1></div>
+    <div id="list"></div>
+    <a class="btn big primary" href="#/parking/new" style="margin-top:8px">יש לי חניה פנויה ${arrowLeft()}</a></div>`.s;
+  const page = root.querySelector('#pk');   // listeners go on this render's own element (root is reused between screens)
 
-  bindForm(root.querySelector('#addForm'), async (v) => {
-    const s = new Date(v.starts_at), e = new Date(v.ends_at);
-    if (!(e > s)) throw new Error('שעת הסיום חייבת להיות אחרי שעת ההתחלה');
-    await api.insert('parking_offers', { spot_label: v.spot_label.trim(), note: (v.note || '').trim(), starts_at: s.toISOString(), ends_at: e.toISOString() });
-    toast('החניה פורסמה', 'success');
-  });
+  let offers = await api.listParking();
+  if (!isCurrent()) return;
 
-  const draw = (rows) => {
-    const cur = rows.filter((r) => new Date(r.ends_at) > new Date() && r.status !== 'cancelled');
-    root.querySelector('#list').innerHTML = (cur.length ? html`${cur.map((p) => {
-      const mine = p.owner_id === me(), [label, cls] = STATUS[p.status];
-      const sameDay = new Date(p.starts_at).toDateString() === new Date(p.ends_at).toDateString();
-      return html`<article class="card item">
-        <div class="row between"><h3>${icon('car')} ${p.spot_label}</h3><span class="chip ${cls}">${label}</span></div>
-        <p class="when">${icon('clock')} ${fmtDateTime(p.starts_at)} – ${sameDay ? fmtTime(p.ends_at) : fmtDateTime(p.ends_at)}</p>
-        ${p.note ? html`<p class="muted">${p.note}</p>` : ''}
-        <p class="small muted">של ${memberName(p.owner_id)}${memberApt(p.owner_id) ? ` · דירה ${memberApt(p.owner_id)}` : ''}
-          ${p.requested_by ? html` · ${p.status === 'booked' ? 'שמורה ל' : 'מבקש/ת: '}<b>${memberName(p.requested_by)}</b>` : ''}</p>
-        <div class="row wrap gap-s">
-          ${!mine && p.status === 'available' ? html`<button class="btn primary" data-act="request" data-id="${p.id}">אני רוצה את החניה</button>` : ''}
-          ${!mine && p.requested_by === me() && p.status !== 'available' ? html`<button class="btn ghost" data-act="withdraw" data-id="${p.id}">ביטול הבקשה שלי</button>` : ''}
-          ${mine && p.status === 'pending' ? html`<button class="btn primary" data-act="approve" data-id="${p.id}">${icon('check')} אישור</button>
-            <button class="btn ghost" data-act="decline" data-id="${p.id}">דחייה</button>` : ''}
-          ${mine || isManager() ? html`<button class="btn ghost sm" data-act="delete" data-id="${p.id}">${icon('trash')} הסרה</button>` : ''}
-        </div></article>`;
-    })}` : empty('car', 'אין כרגע חניות פנויות')).s;
+  const card = (o, opts = {}) => {
+    const now = new Date(), started = new Date(o.starts_at) <= now;
+    return html`<article class="spot ${o.status === 'available' ? 'free' : ''}">
+      <div class="spot-top"><span class="spot-num" aria-hidden="true">${spotNum(o.spot_label)}</span>
+        <div><p class="spot-when">${o.spot_label}</p><p class="spot-when" style="font-weight:600">${when(o)}</p>
+        ${started ? html`<p class="spot-left ${isSoon(o.ends_at) ? 'soon' : ''}">${remainingText(o.ends_at)}</p>` : ''}</div></div>
+      ${opts.body || ''}
+    </article>`;
   };
-  await liveList({ tables: ['parking_offers'], isCurrent, draw,
-    load: () => api.list('parking_offers', { order: ['starts_at', true] }) });
-  if (!isCurrent()) return;   // resident already moved to another screen
 
-  root.querySelector('#list').addEventListener('click', async (e) => {
+  const draw = () => {
+    const now = new Date();
+    const live = offers.filter((o) => new Date(o.ends_at) > now);
+    const free = live.filter((o) => o.status === 'available' && o.owner_id !== me());
+    const freeNow = free.filter((o) => new Date(o.starts_at) <= now), freeLater = free.filter((o) => new Date(o.starts_at) > now);
+    const myBookings = live.filter((o) => o.status === 'booked' && o.requested_by === me());
+    const myOffers = live.filter((o) => o.owner_id === me());
+    const take = (o) => card(o, { body: html`<p class="spot-who">של ${who(o.owner_id)}</p>
+      <button class="btn big primary" data-act="take" data-id="${o.id}">אני רוצה את החניה</button>` });
+
+    root.querySelector('#list').innerHTML = html`
+      ${myBookings.length ? html`<h2 class="section-title">החניה שלך</h2>${myBookings.map((o) => card(o, { body: html`
+        <p class="spot-who">החניה של ${who(o.owner_id)}</p>
+        <button class="btn big soft" data-act="release" data-id="${o.id}">${icon('check')} פיניתי את החניה</button>` }))}` : ''}
+      <h2 class="section-title">פנויות עכשיו</h2>
+      ${freeNow.length ? freeNow.map(take) : html`<div class="empty-art still">${parkingArt()}<p>אין כרגע חניות פנויות</p></div>`}
+      ${freeLater.length ? html`<h2 class="section-title">יתפנו בהמשך</h2>${freeLater.map(take)}` : ''}
+      ${myOffers.length ? html`<h2 class="section-title">החניות שפרסמתי</h2>${myOffers.map((o) => card(o, { body: html`
+        ${o.status === 'available' ? html`<p><span class="state-chip ok">${icon('clock')} מחכה לשכן/ה</span></p>
+          <button class="btn soft" data-act="cancel" data-id="${o.id}">ביטול הפרסום</button>` : ''}
+        ${o.status === 'booked' ? html`<p><span class="state-chip mine">${icon('user')} תפוסה ע"י ${who(o.requested_by)}</span></p>` : ''}
+        ${o.status === 'pending' ? html`<p><span class="state-chip mine">בקשה ישנה מ${who(o.requested_by)}</span></p>
+          <div class="row gap"><button class="btn primary" data-act="approve" data-id="${o.id}">אישור</button>
+          <button class="btn soft" data-act="decline" data-id="${o.id}">דחייה</button></div>` : ''}` }))}` : ''}`.s;
+  };
+  draw();
+
+  const success = (o) => {
+    root.innerHTML = html`<section class="done">${successArt()}
+      <h1 tabindex="-1">החניה שלך!</h1>
+      <p><b>${o.spot_label}</b></p>
+      <p>${when(o)}</p>
+      <p class="muted">בעל/ת החניה, ${who(o.owner_id)}, קיבל/ה הודעה.</p>
+      <a class="btn big primary" href="#/home" style="margin-top:18px">חזרה לבית</a></section>`.s;
+    root.querySelector('h1').focus();
+  };
+
+  page.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-act]'); if (!b) return;
-    const id = b.dataset.id, act = b.dataset.act;
-    if (act === 'delete' && !(await confirmDialog('להסיר את החניה מהרשימה?', 'הסרה', true))) return;
+    const o = offers.find((x) => x.id === b.dataset.id); if (!o) return;
+    const act = b.dataset.act;
+    if (act === 'release' && !(await confirmDialog('פינית את החניה? השכן/ה יקבלו הודעה.', 'כן, פיניתי'))) return;
+    if (act === 'cancel' && !(await confirmDialog('לבטל את הפרסום של החניה?', 'כן, לבטל', true))) return;
     b.disabled = true;
     try {
-      if (act === 'request') await api.update('parking_offers', { id }, { status: 'pending' });
-      if (act === 'withdraw' || act === 'decline') await api.update('parking_offers', { id }, { status: 'available' });
-      if (act === 'approve') await api.update('parking_offers', { id }, { status: 'booked' });
-      if (act === 'delete') await api.remove('parking_offers', { id });
-      toast({ request: 'הבקשה נשלחה לבעל/ת החניה', approve: 'אושר', withdraw: 'הבקשה בוטלה', decline: 'הבקשה נדחתה', delete: 'הוסר' }[act], 'success');
-    } catch (ex) { toast(friendlyError(ex), 'error'); b.disabled = false; }
+      if (act === 'take') { const r = await api.reserveParking(o.id); return success({ ...o, ...r }); }
+      if (act === 'release') { await api.releaseParking(o.id); toast('תודה! החניה סומנה כפנויה', 'success'); }
+      if (act === 'cancel') { await api.remove('parking_offers', { id: o.id }); toast('הפרסום בוטל', 'success'); }
+      if (act === 'approve') await api.update('parking_offers', { id: o.id }, { status: 'booked' });
+      if (act === 'decline') await api.update('parking_offers', { id: o.id }, { status: 'available' });
+      offers = await api.listParking(); if (isCurrent()) draw();
+    } catch (ex) {
+      toast(friendlyError(ex), 'error'); b.disabled = false;
+      offers = await api.listParking().catch(() => offers); if (isCurrent()) draw();
+    }
   });
+
+  let busy = false;
+  const sync = async () => { if (busy || !root.querySelector('#list')) return; busy = true; try { offers = await api.listParking(); if (isCurrent() && root.querySelector('#list')) draw(); } finally { busy = false; } };
+  const f = `building_id=eq.${state.building.id}`;
+  watch('parking_offers', f, sync, '*', sync); watchDeletes('parking_offers', sync);
+  const tick = setInterval(() => (isCurrent() ? root.querySelector('#list') && draw() : clearInterval(tick)), 60000);
 }
