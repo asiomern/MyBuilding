@@ -65,10 +65,20 @@ jobs:
         env: { PGPASSWORD: scratch }
         run: |
           S="postgresql://postgres@localhost:5433/postgres"
-          psql "$S" -q -c "create role anon nologin; create role authenticated nologin; create role service_role nologin;
-                           create role supabase_auth_admin nologin; create role supabase_storage_admin nologin;
-                           create extension if not exists pgcrypto; create extension if not exists \"uuid-ossp\";"
+          psql "$S" -q -v ON_ERROR_STOP=1 <<'SQL'
+          do $r$ declare n text; begin
+            foreach n in array array['anon','authenticated','service_role','authenticator','supabase_admin',
+              'supabase_auth_admin','supabase_storage_admin','supabase_realtime_admin','supabase_replication_admin',
+              'supabase_read_only_user','dashboard_user','pgbouncer'] loop
+              if not exists (select 1 from pg_roles where rolname = n) then execute format('create role %I nologin', n); end if;
+            end loop; end $r$;
+          create schema if not exists extensions;
+          create extension if not exists pgcrypto with schema extensions;
+          create extension if not exists "uuid-ossp" with schema extensions;
+          alter database postgres set search_path = public, extensions;
+          SQL
           /usr/lib/postgresql/17/bin/pg_restore -d "$S" --no-owner --no-privileges out/db.dump 2> restore.log || true
+          echo "--- restore messages (schema only, no data) ---"; grep -E 'error' restore.log | grep -viE 'DETAIL|CONTEXT|Key \(' | cut -c1-160 | head -40
           echo "restore warnings: $(grep -c 'error' restore.log || true) (Supabase-internal objects are expected to warn)"
           for t in public.buildings public.memberships public.posts public.parking_offers auth.users; do
             n=$(psql "$S" -At -c "select count(*) from $t" 2>/dev/null || echo MISSING)

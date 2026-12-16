@@ -45,7 +45,7 @@
 | URL Configuration | **ממתין לבעלת הפרויקט:** Site URL `https://asiomern.github.io/MyBuilding/`, Redirect URLs: `https://asiomern.github.io/MyBuilding/**`. אפשר להשאיר גם את `http://localhost:8080/**` |
 | בדיקת מייל אימות בפועל | **טרם בוצעה.** העבודה נעצרה רגע לפני ההרשמה |
 | Push: Edge Function, Secrets ו-Webhook | **טרם הוגדר.** ראו `PUSH_SETUP.md` |
-| גיבוי | תוכנית Free, בלי גיבוי אוטומטי. ראו `BACKUP.md` |
+| גיבוי | אוטומטי, שבועי ומוצפן, במאגר הפרטי `asiomern/MyBuilding-backups` (יום ראשון 01:30 UTC, נשמר 90 יום). גיבוי ידני: `node tools/pre-reset-backup.mjs --target production`, ואחריו `tools/verify-backup.mjs`. המפתח הפרטי והסיסמה שלו נמצאים ב-`secrets/`, ויש לשמור עותק במנהל סיסמאות ועותק לא מקוון. |
 
 ## 3. סודות (לא בקבצים שמיועדים לפרסום)
 - `secrets/vapid.json`: מפתח VAPID פרטי וסוד ה-Webhook. **מוחרג ב-`.gitignore`.** הקובץ נדרש בשלב Push, ושם מעתיקים ממנו ל-Supabase Secrets. המפתח הציבורי נמצא ב-`js/config.js`, וזה תקין.
