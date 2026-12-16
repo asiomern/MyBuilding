@@ -31,6 +31,11 @@ await as(B, 'insert into onboarding_v2 (user_id) values ($1)', [B]);
 ok((await db.query('select count(*)::int c from onboarding_v2 where user_id=$1', [B])).rows[0].c === 1, 'resident marks own V2 onboarding');
 ok(/row-level|policy|denied/.test(await denied(B, 'insert into onboarding_v2 (user_id) values ($1)', [C])), 'cannot mark someone else');
 ok((await as(C, 'select count(*)::int c from onboarding_v2')).rows[0].c === 0, 'cannot see others\' marks');
+await as(B, 'update onboarding_v2 set done_at = now() where user_id = $1', [B]).then(() => ok(false, 'update should be refused'), () => ok(true, 'resident cannot update the mark'));
+await as(B, 'delete from onboarding_v2 where user_id = $1', [B]).then(() => ok(false, 'delete should be refused'), () => ok(true, 'resident cannot delete the mark'));
+ok((await db.query(`select relrowsecurity r from pg_class where relname='onboarding_v2'`)).rows[0].r === true, 'RLS enabled on onboarding_v2');
+ok(JSON.stringify((await db.query(`select grantee, privilege_type p from information_schema.role_table_grants where table_name='onboarding_v2' and grantee in ('anon','authenticated') order by 1,2`)).rows)
+  === JSON.stringify([{ grantee: 'authenticated', p: 'INSERT' }, { grantee: 'authenticated', p: 'SELECT' }]), 'grants: residents select+insert only, anonymous nothing');
 // no lock that blocks readers: the script never asks for ACCESS EXCLUSIVE on an existing table
 const src = sql('009_v2_onboarding_push.sql').replace(/--.*$/gm, '');
 ok(!/alter\s+table\s+public\.(profiles|parking_offers|posts|push_outbox)/i.test(src) && !/drop\s+trigger/i.test(src) && !/access exclusive/i.test(src), 'no ALTER/DROP TRIGGER/ACCESS EXCLUSIVE on existing tables');

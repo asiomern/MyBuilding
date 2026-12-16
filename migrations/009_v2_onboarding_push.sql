@@ -42,10 +42,14 @@ create table if not exists public.onboarding_v2 (
   done_at timestamptz not null default now()
 );
 alter table public.onboarding_v2 enable row level security;
+-- a resident can see and add ONLY their own mark; no update/delete; anonymous: nothing.
+-- (Supabase grants ALL on new public tables by default, so take everything away first.)
 drop policy if exists onboarding_v2_own on public.onboarding_v2;
-create policy onboarding_v2_own on public.onboarding_v2 for all to authenticated
-  using (user_id = auth.uid()) with check (user_id = auth.uid());
-revoke all on public.onboarding_v2 from anon;
+drop policy if exists onboarding_v2_select_own on public.onboarding_v2;
+drop policy if exists onboarding_v2_insert_own on public.onboarding_v2;
+create policy onboarding_v2_select_own on public.onboarding_v2 for select to authenticated using (user_id = auth.uid());
+create policy onboarding_v2_insert_own on public.onboarding_v2 for insert to authenticated with check (user_id = auth.uid());
+revoke all on public.onboarding_v2 from public, anon, authenticated;
 grant select, insert on public.onboarding_v2 to authenticated;
 grant select on public.onboarding_v2 to service_role;
 
