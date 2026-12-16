@@ -52,45 +52,7 @@ jobs:
           export PGSSLMODE=require
           /usr/lib/postgresql/17/bin/pg_dump -Fc --no-owner --no-privileges \
             --schema=public --schema=auth --schema=storage -f out/db.dump
-          /usr/lib/postgresql/17/bin/psql -At -F 
-            select schemaname||'.'||relname, n_live_tup from pg_stat_user_tables
-            where schemaname in ('public','auth') order by 1" > out/row_estimates.tsv
-          ls -la out
-      - name: Download Storage files
-        env:
-          SUPABASE_URL: '${{ secrets.SUPABASE_URL }}'
-          SUPABASE_SERVICE_ROLE_KEY: '${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}'
-        run: node scripts/storage-dump.mjs out/storage
-      - name: Restore test into a throw-away database (never into any Supabase project)
-        env: { PGPASSWORD: scratch }
-        run: |
-          S="postgresql://postgres@localhost:5433/postgres"
-          psql "$S" -q -c "create role anon nologin; create role authenticated nologin; create role service_role nologin;
-                           create role supabase_auth_admin nologin; create role supabase_storage_admin nologin;
-                           create extension if not exists pgcrypto; create extension if not exists \"uuid-ossp\";"
-          /usr/lib/postgresql/17/bin/pg_restore -d "$S" --no-owner --no-privileges out/db.dump 2> restore.log || true
-          echo "restore warnings: $(grep -c 'error' restore.log || true) (Supabase-internal objects are expected to warn)"
-          for t in public.buildings public.memberships public.posts public.parking_offers auth.users; do
-            n=$(psql "$S" -At -c "select count(*) from $t" 2>/dev/null || echo MISSING)
-            echo "$t restored rows: $n"
-            [ "$n" = "MISSING" ] && { echo "::error::table $t missing after restore"; exit 1; }
-          done
-          echo "restore test passed" > out/RESTORE_TEST_OK
-      - name: Encrypt with the owner's PUBLIC key
-        run: |
-          gpg --batch --import backup-public-key.asc
-          FPR=$(gpg --batch --with-colons --show-keys backup-public-key.asc | awk -F: '/^fpr/{print $10; exit}')
-          tar czf backup.tgz -C out .
-          gpg --batch --yes --trust-model always --recipient "$FPR" --encrypt -o "mybuilding-$(date -u +%F).tgz.gpg" backup.tgz
-          shred -u backup.tgz; rm -rf out restore.log
-          ls -la *.gpg
-      - uses: actions/upload-artifact@v4
-        with:
-          name: mybuilding-backup-${{ github.run_number }}
-          path: '*.tgz.gpg'
-          retention-days: 90          # ≈ 13 weekly backups kept
-          if-no-files-found: error
-\t' -c "
+          /usr/lib/postgresql/17/bin/psql -At -F $'\t' -c "
             select schemaname||'.'||relname, n_live_tup from pg_stat_user_tables
             where schemaname in ('public','auth') order by 1" > out/row_estimates.tsv
           ls -la out
