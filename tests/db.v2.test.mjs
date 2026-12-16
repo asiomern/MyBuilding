@@ -13,7 +13,7 @@ const before = (await db.query(`select (select count(*) from buildings) b, (sele
 
 // apply every V2 migration twice
 // 007 is production-only (it refuses to run where 005/006 exist, by design) and has its own test.
-const v2 = readdirSync('migrations').filter((f) => f >= '005' && f.endsWith('.sql') && !f.startsWith('007')).sort();
+const v2 = readdirSync('migrations').filter((f) => f >= '005' && f.endsWith('.sql') && !f.startsWith('007') && !f.includes('rollback')).sort();
 const { readFileSync } = await import('node:fs');
 for (let i = 0; i < 2; i++) for (const f of v2) await db.exec(readFileSync('migrations/' + f, 'utf8'));
 ok(true, `V2 migrations apply cleanly twice: ${v2.join(', ')}`);
