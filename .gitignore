@@ -7,3 +7,4 @@ KEY/
 .preview/
 password.txt
 *.pem
+supabase/.temp/
