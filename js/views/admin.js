@@ -7,7 +7,7 @@ import { refreshMembers } from '../app.js';
 
 export async function render(root, { isCurrent }) {
   root.innerHTML = loading().s;
-  let members = await api.listMembers();
+  let [members, inviteCode] = await Promise.all([api.listMembers(), api.getInviteCode().catch(() => '')]);
   if (!isCurrent()) return;
 
   const draw = () => {
@@ -18,7 +18,7 @@ export async function render(root, { isCurrent }) {
       <div class="card invite">
         <h2 class="sec-title">קוד הזמנה לדיירים</h2>
         <p class="muted small">שלחו את הקוד לשכנים. כל בקשת הצטרפות תדרוש את אישורכם.</p>
-        <div class="row gap-s wrap"><code class="code" dir="ltr">${state.building.invite_code}</code>
+        <div class="row gap-s wrap"><code class="code" dir="ltr">${inviteCode || '—'}</code>
           <button class="btn ghost sm" id="copyBtn">${icon('copy')} העתקה</button>
           ${isAdmin() ? html`<button class="btn ghost sm" id="regenBtn">קוד חדש</button>` : ''}</div>
       </div>
@@ -45,10 +45,10 @@ export async function render(root, { isCurrent }) {
     catch (e) { toast(friendlyError(e), 'error'); draw(); }
   };
   function bind() {
-    root.querySelector('#copyBtn').onclick = () => navigator.clipboard?.writeText(state.building.invite_code).then(() => toast('הקוד הועתק'));
+    root.querySelector('#copyBtn').onclick = () => navigator.clipboard?.writeText(inviteCode).then(() => toast('הקוד הועתק'));
     root.querySelector('#regenBtn')?.addEventListener('click', async () => {
       if (!(await confirmDialog('ליצור קוד חדש? הקוד הישן יפסיק לעבוד.', 'יצירה'))) return;
-      try { state.building.invite_code = await api.regenerateCode(); draw(); } catch (e) { toast(friendlyError(e), 'error'); }
+      try { inviteCode = await api.regenerateCode(); draw(); } catch (e) { toast(friendlyError(e), 'error'); }
     });
     root.querySelectorAll('[data-approve]').forEach((b) => b.onclick = () => act(() => api.setMember(b.dataset.approve, { status: 'approved' }), 'הדייר/ת אושר/ה'));
     root.querySelectorAll('[data-reject]').forEach((b) => b.onclick = () => act(() => api.setMember(b.dataset.reject, { status: 'rejected' }), 'הבקשה נדחתה'));

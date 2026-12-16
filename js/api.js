@@ -4,6 +4,9 @@ import { state, me } from './state.js';
 
 const must = ({ data, error }) => { if (error) throw error; return data; };
 const bid = () => state.building?.id;
+// buildings: explicit columns only – invite_code is hidden at the DB level (migration 006)
+const BUILDING_COLS = 'id, name, address, created_by, created_at, finance_public';
+export const getInviteCode = () => sb.rpc('get_invite_code', { p_building: bid() }).then(must);
 
 // ---------- auth / profile / membership ----------
 export const signIn = (email, password) => sb.auth.signInWithPassword({ email, password }).then(must);
@@ -18,7 +21,7 @@ export const getProfile = () => sb.from('profiles').select('*').eq('id', me()).m
 export const updateProfile = (patch) => sb.from('profiles').update(patch).eq('id', me()).select().single().then(must);
 
 export const myMemberships = () =>
-  sb.from('memberships').select('*, building:buildings(*)').eq('user_id', me()).order('created_at').then(must);
+  sb.from('memberships').select(`*, building:buildings(${BUILDING_COLS})`).eq('user_id', me()).order('created_at').then(must);
 export const createBuilding = (name, address, displayName, apartment) =>
   sb.rpc('create_building', { p_name: name, p_address: address, p_display_name: displayName, p_apartment: apartment }).then(must);
 export const requestJoin = (code, displayName, apartment) =>
@@ -154,7 +157,7 @@ export const remove = (table, match) => {
 };
 export const myVotes = (pollIds) => pollIds.length
   ? sb.from('poll_votes').select('poll_id, option_index').in('poll_id', pollIds).eq('user_id', me()).then(must) : Promise.resolve([]);
-export const setBuilding = (patch) => sb.from('buildings').update(patch).eq('id', bid()).select().single().then(must);
+export const setBuilding = (patch) => sb.from('buildings').update(patch).eq('id', bid()).select(BUILDING_COLS).single().then(must);
 
 // ---------- messages ----------
 export const myMessages = () =>

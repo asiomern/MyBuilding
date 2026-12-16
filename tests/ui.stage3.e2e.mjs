@@ -10,6 +10,11 @@ import { join, extname, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+// Serve the PREVIEW build (env/config.test.js → TEST project). Never the repo root, which holds the PRODUCTION config.
+import { execSync } from 'node:child_process';
+import './test-target.mjs';
+execSync('node tools/publish-preview.mjs', { cwd: ROOT, stdio: 'inherit' });
+const SITE = join(ROOT, '.preview');
 const SHOTS = join(ROOT, 'tests', 'screenshots', 'stage3');
 const RUN = Date.now().toString(36);
 const PW = 'S3-' + RUN + '-pw!';
@@ -21,8 +26,8 @@ const seen = (loc, ms = 12000) => loc.first().waitFor({ timeout: ms }).then(() =
 
 const server = createServer(async (req, res) => {
   const p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-  const f = join(ROOT, p === '/' ? 'index.html' : p);
-  if (!f.startsWith(ROOT)) { res.writeHead(403).end(); return; }
+  const f = join(SITE, p === '/' ? 'index.html' : p);
+  if (!f.startsWith(SITE)) { res.writeHead(403).end(); return; }
   try { res.writeHead(200, { 'Content-Type': TYPES[extname(f)] || 'application/octet-stream' }).end(await readFile(f)); }
   catch { res.writeHead(404).end(); }
 }).listen(0);

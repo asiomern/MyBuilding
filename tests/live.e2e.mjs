@@ -1,10 +1,10 @@
-// LIVE end-to-end test against the real Supabase project (js/config.js).
+// LIVE end-to-end test against the TEST Supabase project (env/config.test.js) – never production.
 // Creates 3 dummy users (A: admin of building 1, B: resident of building 1, C: admin of building 2),
 // exercises auth, join flow, posts, comments, realtime, shared editing, storage, persistence and
 // permission boundaries, then deletes the content it created.
 // Requires "Confirm email" to be OFF. Usage: node tests/live.e2e.mjs
 import { createClient } from '@supabase/supabase-js';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../js/config.js';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './test-target.mjs';   // TEST project only
 
 const RUN = Date.now().toString(36);
 const PASSWORD = 'Test-' + RUN + '-pw!';
