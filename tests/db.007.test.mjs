@@ -22,16 +22,18 @@ const aborts = async (db, sql) => { try { await db.exec(sql); return false; } ca
 // --- production-shaped DB, where service_role already had SELECT on one table before 007 ---
 {
   const { db } = await setup(PROD);
-  await db.exec(`insert into auth.users (id, email) values ('${U}', 'demo.m007@example.com');
+  await db.exec(`insert into auth.users (id, email) values ('${U}', 'resident.one@realmail.co.il');
     insert into public.buildings (name, created_by) values ('בניין אמיתי לבדיקה', '${U}');
-    grant select on public.buildings to service_role;`);
+    grant select on public.buildings to service_role;
+    revoke usage on schema public from public;`);   // so service_role lacks USAGE, to exercise that path
   const svc0 = await svc(db), res0 = await residents(db), count0 = (await q(db, 'select count(*) c from public.buildings'))[0].c;
   ok((await unreadable(db)).includes('app_feedback'), 'reproduces production: app_feedback unreadable by backup');
 
   const out = await db.exec(m007);
   const res = out.at(-1).rows[0];
-  ok(Number(res.still_unreadable) === 0, "result: still_unreadable = 0");
-  ok(Number(res.granted_now) === 23, `result: granted_now = ${res.granted_now} (24 minus the 1 that already had it)`);
+  ok(/ok: all 24/.test(res.result), 'result: all 24 readable');
+  ok(Number(res.tables_granted_now) === 23, `granted only the missing: ${res.tables_granted_now} (24 minus the 1 that already had it)`);
+  ok(Number(res.schema_usage_added) === 1, 'USAGE on schema was missing -> added and recorded');
   ok((await unreadable(db)).length === 0, 'all 24 tables readable by backup');
   ok(await residents(db) === res0, 'residents/visitors: table + column privileges, RLS flags and policies unchanged');
   ok((await q(db, 'select count(*) c from public.buildings'))[0].c === count0, 'data unchanged');
@@ -48,6 +50,7 @@ const aborts = async (db, sql) => { try { await db.exec(sql); return false; } ca
   ok(await svc(db) === svc0, 'rollback: service_role privileges exactly as before 007 (pre-existing SELECT kept)');
   ok(await residents(db) === res0, 'rollback: residents unchanged');
   ok(!(await q(db, "select 1 from pg_namespace where nspname='backup_meta'")).length, 'rollback: bookkeeping removed');
+  ok(!(await q(db, "select has_schema_privilege('service_role','public','usage') h"))[0].h, 'rollback: USAGE (added by 007) removed again');
   ok(/not applied/.test(await aborts(db, rb)), 'rollback twice aborts safely');
   await db.exec(m007);
   ok((await unreadable(db)).length === 0, 'can be applied again after rollback');
@@ -59,7 +62,7 @@ const aborts = async (db, sql) => { try { await db.exec(sql); return false; } ca
   await db.exec(`insert into auth.users (id, email) values ('${U}', 'demo.m007@example.com');
     insert into public.buildings (name, created_by) values ('[דוגמה] בית הדקל 12', '${U}');`);
   const s0 = await svc(db);
-  ok(/TEST project/.test(await aborts(db, m007)), 'refused on TEST data ([דוגמה] building)');
+  ok(/no real resident|fictional/.test(await aborts(db, m007)), 'refused on TEST data ([דוגמה] building)');
   ok(await svc(db) === s0 && !(await q(db, "select 1 from pg_namespace where nspname='backup_meta'")).length, '...and nothing changed');
 }
 {
@@ -69,5 +72,30 @@ const aborts = async (db, sql) => { try { await db.exec(sql); return false; } ca
 {
   const { db } = await setup([]);
   ok(/missing tables/.test(await aborts(db, m007)), 'refused on an empty / unrelated database');
+}
+{ // USAGE already present -> not recorded, and rollback keeps it
+  const { db } = await setup(PROD);
+  await db.exec(`insert into auth.users (id, email) values ('${U}', 'resident.one@realmail.co.il'); grant usage on schema public to service_role;`);
+  const r = (await db.exec(m007)).at(-1).rows[0];
+  ok(Number(r.schema_usage_added) === 0, 'existing USAGE detected, not recorded');
+  await db.exec(rb);
+  ok((await q(db, "select has_schema_privilege('service_role','public','usage') h"))[0].h, 'rollback keeps pre-existing USAGE');
+}
+{ // final check before COMMIT: if grants did not take effect, everything is undone
+  const { db } = await setup(PROD);
+  await db.exec(`insert into auth.users (id, email) values ('${U}', 'resident.one@realmail.co.il');`);
+  const broken = m007.replace(/do \$grant\$[\s\S]*?end \$grant\$;/, 'select 1;');
+  ok(/still unreadable after grant/.test(await aborts(db, broken)), 'final check aborts when tables stay unreadable');
+  ok(!(await q(db, "select 1 from pg_namespace where nspname='backup_meta'")).length, '...and the whole transaction was rolled back');
+}
+{ // TEST-project shape: 005 grants present (no 006, no [דוגמה])
+  const { db } = await setup([...PROD, 'migrations/005_explicit_service_grants.sql']);
+  await db.exec(`insert into auth.users (id, email) values ('${U}', 'resident.one@realmail.co.il');`);
+  ok(/migration 005/.test(await aborts(db, m007)), 'refused where service_role has write grants (005 = TEST)');
+}
+{ // only fictional accounts
+  const { db } = await setup(PROD);
+  await db.exec(`insert into auth.users (id, email) values ('${U}', 'demo.x@example.com');`);
+  ok(/no real resident/.test(await aborts(db, m007)), 'refused when all accounts are @example.com');
 }
 done('migration 007');
