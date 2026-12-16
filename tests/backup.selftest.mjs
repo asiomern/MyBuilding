@@ -14,6 +14,7 @@ const U1 = '00000000-0000-4000-8000-000000000001', B1 = '00000000-0000-4000-8000
 const tables = readFileSync(join(ROOT, 'env', 'test-setup.sql'), 'utf8').match(/create table if not exists public\.[a-z_]+/g).map((s) => s.split('.')[1]);
 const data = Object.fromEntries(tables.map((t) => [t, []]));
 data.profiles = [{ id: U1, full_name: 'דיירת לדוגמה', is_platform_admin: false, created_at: new Date().toISOString() }];
+data.audit_log = [{ id: 7, building_id: B1, actor_id: U1, table_name: 'buildings', row_id: B1, action: 'selftest', created_at: new Date().toISOString() }];
 data.buildings = [{ id: B1, name: '[דוגמה] בדיקה', address: '', invite_code: 'SELFTEST', created_by: U1, created_at: new Date().toISOString() }];
 data.memberships = [{ building_id: B1, user_id: U1, role: 'admin', status: 'approved', display_name: 'דיירת לדוגמה', apartment: '1', created_at: new Date().toISOString() }];
 const files = { avatars: { [`${U1}/a.jpg`]: Buffer.from('fake-jpeg-ä') }, 'building-media': { [`${B1}/posts/p 1.png`]: Buffer.alloc(3000, 7) } };

@@ -55,6 +55,10 @@ try {
   const orphans = (await db.query('select count(*) c from public.memberships m left join auth.users u on u.id = m.user_id where u.id is null')).rows[0].c;
   check(Number(orphans) === 0, 'every membership has a restored user');
 
+  if (inner.file_sha256) {
+    const bad = Object.entries(inner.file_sha256).filter(([p, h]) => createHash('sha256').update(readFileSync(join(X, 'storage', ...p.split('/')))).digest('hex') !== h);
+    check(!bad.length, `every file identical to the original (sha256, ${Object.keys(inner.file_sha256).length} files)`);
+  }
   for (const [b, s] of Object.entries(mf.storage)) {
     let files = 0, bytes = 0;
     const walk = (d) => { if (!existsSync(d)) return; for (const e of readdirSync(d)) { const p = join(d, e), st = statSync(p); st.isDirectory() ? walk(p) : (files++, bytes += st.size); } };

@@ -54,6 +54,7 @@ const OUT = join(ROOT, 'secrets', 'backups');
 const STAGE = join(OUT, `.stage-${target}-${stamp}`);
 mkdirSync(STAGE, { recursive: true });
 let tarFile = null;
+const inner = {};   // per-file hashes: stored ONLY inside the encrypted archive (paths contain user ids)
 const manifest = { target, created_at: new Date().toISOString(), method: 'http-api read-only', tables: {}, auth_users: 0, storage: {} };
 
 try {
@@ -103,10 +104,11 @@ try {
     for (const p of paths) {
       const buf = Buffer.from(await (await http(`/storage/v1/object/${b.id}/${p.split('/').map(encodeURIComponent).join('/')}`)).arrayBuffer());
       const f = join(STAGE, 'storage', b.id, p); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, buf); bytes += buf.length;
+      (inner.file_sha256 ||= {})[`${b.id}/${p}`] = createHash('sha256').update(buf).digest('hex');
     }
     manifest.storage[b.id] = { files: paths.length, bytes };
   }
-  writeFileSync(join(STAGE, 'manifest.json'), JSON.stringify(manifest, null, 2));
+  writeFileSync(join(STAGE, 'manifest.json'), JSON.stringify({ ...manifest, ...inner }, null, 2));
 
   // 4. tar + encrypt with the PUBLIC key only.
   const base = `${target}-${stamp}`;
