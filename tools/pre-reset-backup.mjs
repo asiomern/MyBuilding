@@ -62,6 +62,17 @@ try {
   const spec = await (await http('/rest/v1/', { headers: { Accept: 'application/openapi+json' } })).json();
   const tables = Object.keys(spec.definitions || {}).sort();
   if (!tables.length) throw new Error('no tables visible - wrong key?');
+  // Access check of EVERY table (and Auth + Storage) before reading any data: report all problems at once.
+  const denied = [];
+  for (const t of tables) {
+    const r = await fetch(`${URL_}/rest/v1/${t}?select=*&limit=0`, { headers: H });
+    if (!r.ok) denied.push(`${t} (${r.status})`);
+  }
+  for (const [name, p] of [['auth users', '/auth/v1/admin/users?page=1&per_page=1'], ['storage', '/storage/v1/bucket']]) {
+    const r = await fetch(URL_ + p, { headers: H }); if (!r.ok) denied.push(`${name} (${r.status})`);
+  }
+  if (denied.length) throw new Error(`no read access - nothing was backed up. Fix: migrations/007_backup_read_grants.sql\n   ${denied.length} of ${tables.length + 2}: ${denied.join(', ')}`);
+  console.log(`access check ok: ${tables.length} tables + auth + storage`);
   mkdirSync(join(STAGE, 'tables'));
   for (const t of tables) {
     const rows = [];
