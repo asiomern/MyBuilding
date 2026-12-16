@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node tests/db.test.mjs && node tests/db.stage3.test.mjs && node tests/db.stage4.test.mjs && node tests/db.v2.test.mjs && node tests/db.007.test.mjs && node tests/db.008.test.mjs && node tests/cleanup.test.mjs && node tests/frontend.test.mjs && node tests/frontend.v2.test.mjs",
+    "test": "node tests/db.test.mjs && node tests/db.stage3.test.mjs && node tests/db.stage4.test.mjs && node tests/db.v2.test.mjs && node tests/db.007.test.mjs && node tests/db.008.test.mjs && node tests/db.009.test.mjs && node tests/cleanup.test.mjs && node tests/frontend.test.mjs && node tests/frontend.v2.test.mjs",
     "serve": "npx --yes http-server -p 8080 -c-1 .",
     "test:v2-live": "node tests/live.v2.e2e.mjs && node tests/ui.v2.e2e.mjs",
     "test:backup": "node tests/backup.selftest.mjs",

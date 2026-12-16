@@ -82,8 +82,8 @@ try {
   const live = await offer(Y, '[בדיקה] חיה');
   let up = false; for (let i = 0; i < 20 && !up; i++) { await sleep(500); up = (await count(pA)) === before + 1; }
   ok(up, `new spot appears on a neighbour's home without refresh (${before} → ${before + 1})`);
-  await pN.goto(BASE + '#/parking'); await pN.locator('.spot').first().waitFor();
-  await pN.locator('.spot', { hasText: '[בדיקה] חיה' }).getByRole('button', { name: 'אני רוצה את החניה' }).click();
+  await pN.goto(BASE + '#/parking?id=' + live.id); await pN.locator(`[data-take="${live.id}"]`).waitFor();
+  await pN.locator(`[data-take="${live.id}"]`).click();
   await pN.getByRole('heading', { name: 'החניה שלך!' }).waitFor({ timeout: 10000 });
   ok(true, 'neighbour takes it in the app -> "החניה שלך!"');
   let down = false; for (let i = 0; i < 20 && !down; i++) { await sleep(500); down = (await count(pA)) === before; }
@@ -91,7 +91,7 @@ try {
   await pN.goto(BASE + '#/home'); await pN.locator('.mine').waitFor({ timeout: 10000 });
   ok(/החניה שלך/.test(await pN.locator('.mine').innerText()), 'taker\'s home shows "החניה שלך" with time left');
   // release from the app
-  await pN.goto(BASE + '#/parking'); await pN.getByRole('button', { name: /פיניתי את החניה/ }).first().click();
+  await pN.goto(BASE + '#/parking/mine'); await pN.locator(`[data-act="release"][data-id="${live.id}"]`).click();
   await pN.locator('dialog').getByRole('button', { name: 'כן, פיניתי' }).click();
   let back = false; for (let i = 0; i < 20 && !back; i++) { await sleep(500); back = (await count(pA)) === before + 1; }
   ok(back, 'release in the app -> spot is free again on the neighbour\'s screen');

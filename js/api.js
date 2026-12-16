@@ -244,3 +244,8 @@ export const listParking = () => sb.from('parking_offers').select('*').eq('build
 export const publishParking = (row) => insert('parking_offers', row);
 export const lastSpotLabel = () => sb.from('parking_offers').select('spot_label').eq('building_id', bid()).eq('owner_id', me())
   .order('created_at', { ascending: false }).limit(1).then(must).then((r) => r[0]?.spot_label || '');
+
+// ---------- V2 onboarding & push ----------
+export const sendTestPush = () => sb.rpc('send_test_push').then(must);
+export const myPushDevices = () => sb.rpc('my_push_devices').then(must);
+export const savePushPrefs = (prefs) => updateProfile({ push_prefs: prefs });

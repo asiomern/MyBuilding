@@ -1,6 +1,6 @@
 // Service worker: caches the app shell only (network-first). Shared data is never cached –
 // it is always fetched live from Supabase, so residents never see stale community data.
-const CACHE = 'mybuilding-shell-v3';
+const CACHE = 'mybuilding-shell-v4';
 const SHELL = ['./', 'index.html', 'css/styles.css', 'assets/icon.svg', 'assets/icon-192.png', 'assets/icon-512.png', 'manifest.webmanifest'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', (e) => {
@@ -10,7 +10,8 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return; // Supabase / CDN → network
-  e.respondWith(fetch(e.request).then((r) => {
+  // no-cache = always revalidate with the server, so a new version is never hidden by the HTTP cache
+  e.respondWith(fetch(e.request, { cache: 'no-cache' }).then((r) => {
     if (r.ok) { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); }
     return r;
   }).catch(() => caches.match(e.request).then((r) => r || caches.match('index.html'))));

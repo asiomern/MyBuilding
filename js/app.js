@@ -42,13 +42,21 @@ import * as newPasswordView from './views/newpassword.js';
 import * as parkingNewView from './views/parking-new.js';
 import * as howView from './views/how.js';
 import * as meView from './views/me.js';
+import * as parkingMineView from './views/parking-mine.js';
+import * as serviceView from './views/service.js';
+import * as serviceNewView from './views/service-new.js';
+import * as welcomeView from './views/welcome.js';
+import * as installView from './views/install.js';
+import * as notifyView from './views/notify.js';
+import { needsWelcome } from './views/welcome.js';
 import { notifyDevice, syncPush } from './pwa.js';
 
 const ROUTES = [
   ['/login', authView, { public: true }],
   ['/onboarding', onboardingView, { noBuilding: true }],
   ['/home', homeView], ['/community', communityView], ['/board', boardView],
-  ['/parking', parkingView], ['/parking/new', parkingNewView], ['/how', howView], ['/me', meView], ['/pros', prosView], ['/group-buys', groupBuysView], ['/polls', pollsView],
+  ['/parking', parkingView], ['/parking/new', parkingNewView], ['/parking/mine', parkingMineView],
+  ['/s/:service', serviceView], ['/s/:service/new', serviceNewView], ['/welcome', welcomeView], ['/install', installView], ['/notify', notifyView], ['/how', howView], ['/me', meView], ['/pros', prosView], ['/group-buys', groupBuysView], ['/polls', pollsView],
   ['/calendar', calendarView], ['/committee', committeeView], ['/messages', messagesView], ['/messages/:uid', messagesView],
   ['/new', composeView], ['/edit/:id', composeView],
   ['/post/:id', postView],
@@ -84,7 +92,8 @@ export async function route() {
   else if (!isApproved() && !r.opts.noBuilding) return go('#/onboarding');
   else if (r.opts.manager && !isManager()) return go('#/home');
   // first time in a building → short welcome tour (once; skippable)
-  else if (path === '/home' && isApproved() && state.profile && 'onboarded_at' in state.profile && !state.profile.onboarded_at) return go('#/tour');
+  // first time in V2 → the welcome guide (once; skippable; does not touch the old v1 onboarding flag)
+  else if (path === '/home' && isApproved() && needsWelcome()) return go('#/welcome?step=0');
   if (location.hash !== state.curPage) { state.prevPage = state.curPage; state.curPage = location.hash; }
 
   renderChrome(path);
@@ -108,15 +117,17 @@ function renderChrome(path) {
   document.body.classList.toggle('signed-out', !signedIn);
   const header = document.getElementById('topbar'), nav = document.getElementById('tabbar');
   if (!signedIn) { header.innerHTML = ''; nav.innerHTML = ''; return; }
-  document.body.classList.toggle('wizard-mode', path === '/parking/new');
+  const wizard = path === '/parking/new' || /^\/s\/[^/]+\/new$/.test(path) || ['/welcome', '/install'].includes(path);
+  document.body.classList.toggle('wizard-mode', wizard);
+  // V2: no clickable title bar. The greeting and building name are part of the page (they scroll);
+  // only the bell floats, fixed, safe-area aware. "בית" in the bottom bar is the way home.
   header.innerHTML = inBuilding ? html`
-    <a class="top-title" href="#/home">${icon('building')}<span>${state.building.name}</span></a>
     <a class="bell" href="#/notifications" aria-label="התראות${state.unread ? ` (${state.unread} חדשות)` : ''}">${icon('bell')}${state.unread ? html`<b class="badge">${state.unread > 9 ? '9+' : state.unread}</b>` : ''}</a>`.s
     : html`<span class="top-title">${icon('building')}<span>MyBuilding</span></span>`.s;
 
   // V2: three items only. "My area" also covers profile, messages, notifications, admin.
-  const area = (p) => ['/how', '/tour'].includes(p) ? 'how'
-    : ['/me', '/profile', '/messages', '/notifications', '/admin', '/feedback'].some((x) => p.startsWith(x)) ? 'me' : 'home';
+  const area = (p) => ['/how', '/tour', '/welcome', '/install'].includes(p) ? 'how'
+    : ['/me', '/profile', '/messages', '/notifications', '/notify', '/admin', '/feedback', '/parking/mine'].some((x) => p.startsWith(x)) ? 'me' : 'home';
   const cur = area(path);
   const tab = (key, href, ic, label) => html`<a href="${href}" class="tab ${cur === key ? 'active' : ''}" ${cur === key ? 'aria-current="page"' : ''}>${icon(ic)}<span>${label}</span></a>`;
   nav.innerHTML = inBuilding ? html`

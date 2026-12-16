@@ -22,7 +22,7 @@ export async function promptInstall() {
 // The on/off choice for this device is a local UI preference; which TYPES to receive is saved on the
 // server (profiles.push_prefs) so it is respected by both layers.
 import { VAPID_PUBLIC_KEY } from './config.js';
-import { savePushSubscription, deletePushSubscription } from './api.js';
+import { savePushSubscription, deletePushSubscription, myPushDevices } from './api.js';
 import { state } from './state.js';
 
 export const notifSupported = () => 'Notification' in window;
@@ -36,7 +36,7 @@ async function currentSub() {
   const reg = await navigator.serviceWorker.ready;
   return { reg, sub: await reg.pushManager.getSubscription() };
 }
-async function subscribePush() {
+export async function subscribePush() {
   if (!pushSupported()) return false;
   const { reg, sub } = await currentSub();
   const s = sub || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(VAPID_PUBLIC_KEY) });
@@ -74,7 +74,26 @@ export const isPushActive = () => pushActive;
 
 const CATEGORY = (type) => ['announcement', 'document', 'event_meeting', 'event_maintenance', 'event_outage'].includes(type) ? 'building'
   : ['poll', 'group_buy'].includes(type) ? 'community' : type === 'message' ? 'messages' : 'personal';
-export const wantsType = (type) => state.profile?.push_prefs?.[CATEGORY(type)] !== false;
+export const wantsType = (type) => { const c = CATEGORY(type); if (c === 'always') return true;
+  const v = state.profile?.push_prefs?.[c]; return v === undefined ? c !== 'give' : v !== false; };
+
+/**
+ * Honest status for this device. 'on' ONLY when the OS permission is granted AND this browser holds a
+ * push subscription AND the server has it. Delivery itself is verified separately (test notification).
+ * → 'unsupported' | 'ios-install' | 'denied' | 'off' | 'on'
+ */
+export async function pushStatus() {
+  if (pushNeedsInstall()) return 'ios-install';
+  if (!pushSupported()) return 'unsupported';
+  if (Notification.permission === 'denied') return 'denied';
+  if (Notification.permission !== 'granted') return 'off';
+  try {
+    const { sub } = await Promise.race([currentSub(), new Promise((_, r) => setTimeout(() => r(new Error('sw timeout')), 4000))]);
+    if (!sub) return 'off';
+    const n = await myPushDevices().catch(() => 0);
+    return n > 0 ? 'on' : 'off';
+  } catch { return 'off'; }
+}
 
 export async function notifyDevice(title, link = '#/notifications', body = '', type = '') {
   // push already delivers to this device → avoid a double notification

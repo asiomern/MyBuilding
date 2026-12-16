@@ -62,7 +62,7 @@ export async function render(root, { query }) {
       const days = [0, 1, 2].map((k) => ({ k, date: at(k, 0, 0) }));
       const limit = new Date(Date.now() + MAX_AHEAD_MS);
       out = frame('באיזה יום החניה פנויה?', calendarArt(), html`<div role="radiogroup" aria-labelledby="wizTitle">
-        ${days.map(({ k, date }) => html`<button class="choice" role="radio" aria-checked="${d.day === k ? 'true' : 'false'}" data-day="${k}">
+        ${days.map(({ k, date }) => html`<button class="pick" role="radio" aria-checked="${d.day === k ? 'true' : 'false'}" data-day="${k}">
           <span>${dayName(date)}<small>${ddmm(date)}${k === 2 ? ` · עד השעה ${hhmm(limit)}` : ''}</small></span>
           <span class="tick">${icon('check')}</span></button>`)}</div>`, cont());
     } else if (name === 'from') {
@@ -70,14 +70,14 @@ export async function render(root, { query }) {
       out = frame('מאיזו שעה?', clockArt(), html`
         ${today ? html`<div class="quick-row" style="margin-bottom:8px"><button class="btn ${d.fromNow ? 'primary' : 'soft'}" id="now" aria-pressed="${d.fromNow ? 'true' : 'false'}">מעכשיו</button></div>` : ''}
         ${picker('f', d.fh, d.fm)}
-        <p class="hint">${dayName(at(d.day, 0, 0))}, ${ddmm(at(d.day, 0, 0))}</p>
+        <p class="ctx">${dayName(at(d.day, 0, 0))}, ${ddmm(at(d.day, 0, 0))}</p>
         <div id="err"></div>`, cont());
     } else if (name === 'until') {
       out = frame('עד איזו שעה?', clockArt(), html`
         <div class="quick-row" style="margin-bottom:8px">
           <button class="btn soft" data-plus="2">לשעתיים</button><button class="btn soft" data-plus="4">ל-4 שעות</button></div>
         ${picker('t', d.th, d.tm)}
-        <p class="hint">מהשעה ${pad(d.fh)}:${pad(d.fm)}</p>
+        <p class="ctx">${dayName(at(d.day, 0, 0))}, מהשעה <bdi dir="ltr">${pad(d.fh)}:${pad(d.fm)}</bdi></p>
         <div id="cross">${crossBox()}</div>
         <div id="err"></div>`, cont('המשך', crosses() && !d.nextDay));
     } else {
