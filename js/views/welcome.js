@@ -1,4 +1,4 @@
-// V2 first-time onboarding (#/welcome?step=N). Shown once per resident (profiles.onboarded_v2_at, migration 009);
+// V2 first-time onboarding (#/welcome?step=N). Shown once per resident (table onboarding_v2, migration 009);
 // always available again from "איך משתמשים?". Watching it again never changes anything on the server.
 import { html } from '../lib/format.js';
 import { toast } from '../ui.js';
@@ -10,14 +10,13 @@ import { isStandalone, pushStatus, enableNotifications } from '../pwa.js';
 
 const LOCAL = 'mybuilding.onboardedV2';
 export const needsWelcome = () => {
-  const p = state.profile;
   if (localStorage.getItem(LOCAL) === state.user?.id) return false;
-  return !!p && 'onboarded_v2_at' in p ? !p.onboarded_v2_at : false;   // column missing → don't force it
+  return state.onboardedV2 === false;   // null = table missing → don't force it
 };
 async function markDone() {
   localStorage.setItem(LOCAL, state.user.id);
-  if (state.profile && 'onboarded_v2_at' in state.profile && !state.profile.onboarded_v2_at) {
-    try { state.profile = await api.updateProfile({ onboarded_v2_at: new Date().toISOString() }); } catch { /* local flag is enough */ }
+  if (state.onboardedV2 === false) {
+    try { await api.markOnboardedV2(); state.onboardedV2 = true; } catch { /* local flag is enough */ }
   }
 }
 

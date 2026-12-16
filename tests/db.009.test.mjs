@@ -1,7 +1,7 @@
-// Migration 009: onboarding column, categories, parking_free / help_new / give_new, test push, dispatch no-op.
+// Migration 009: onboarding table, categories, parking_free / help_new / give_new, test push, dispatch no-op.
 import { setup, ok, done } from './harness.mjs';
 import { readFileSync } from 'node:fs';
-const sql = (f) => readFileSync(new URL('../migrations/' + f, import.meta.url), 'utf8');
+const sql = (f) => readFileSync(new URL('../migrations/' + f, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 
 const { db, as, denied } = await setup(['DATABASE_SCHEMA.sql', 'migrations/002_stage3.sql', 'migrations/003_fix_parking_request.sql',
   'migrations/004_stage4.sql', 'migrations/005_explicit_service_grants.sql', 'migrations/006_invite_code_privacy.sql',
@@ -19,17 +19,21 @@ await db.exec(sql('009_v2_onboarding_push.sql'));
 await db.exec(sql('009_v2_onboarding_push.sql'));
 ok(true, 'applies twice');
 ok(JSON.stringify((await db.query('select id, onboarded_at, push_prefs from profiles order by id')).rows) === before, 'existing profiles unchanged');
-ok((await db.query('select count(*) c from profiles where onboarded_v2_at is not null')).rows[0].c == 0, 'nobody marked as onboarded for V2');
+ok((await db.query('select count(*) c from onboarding_v2')).rows[0].c == 0, 'nobody marked as onboarded for V2');
+ok((await db.query(`select count(*)::int c from information_schema.columns where table_name='profiles' and column_name like 'onboarded_v2%'`)).rows[0].c === 0, 'profiles table not altered');
 const cat = async (t) => (await db.query('select notif_category($1) c', [t])).rows[0].c;
 ok(await cat('parking_booked') === 'always' && await cat('test_push') === 'always', 'my-parking and test = always');
 ok(await cat('parking_free') === 'parking_free' && await cat('help_new') === 'help' && await cat('give_new') === 'give', 'new categories');
 ok(await cat('announcement') === 'building' && await cat('message') === 'messages', 'old categories kept');
 
 // own onboarding marker only
-await as(B, 'update profiles set onboarded_v2_at = now() where id = $1', [B]);
-ok((await db.query('select onboarded_v2_at from profiles where id=$1', [B])).rows[0].onboarded_v2_at, 'resident marks own V2 onboarding');
-await as(B, 'update profiles set onboarded_v2_at = now() where id = $1', [C]).catch(() => {});
-ok(!(await db.query('select onboarded_v2_at from profiles where id=$1', [C])).rows[0].onboarded_v2_at, 'cannot mark someone else');
+await as(B, 'insert into onboarding_v2 (user_id) values ($1)', [B]);
+ok((await db.query('select count(*)::int c from onboarding_v2 where user_id=$1', [B])).rows[0].c === 1, 'resident marks own V2 onboarding');
+ok(/row-level|policy|denied/.test(await denied(B, 'insert into onboarding_v2 (user_id) values ($1)', [C])), 'cannot mark someone else');
+ok((await as(C, 'select count(*)::int c from onboarding_v2')).rows[0].c === 0, 'cannot see others\' marks');
+// no lock that blocks readers: the script never asks for ACCESS EXCLUSIVE on an existing table
+const src = sql('009_v2_onboarding_push.sql').replace(/--.*$/gm, '');
+ok(!/alter\s+table\s+public\.(profiles|parking_offers|posts|push_outbox)/i.test(src) && !/drop\s+trigger/i.test(src) && !/access exclusive/i.test(src), 'no ALTER/DROP TRIGGER/ACCESS EXCLUSIVE on existing tables');
 
 // spot became available -> neighbours, not the owner
 await as(A, `insert into parking_offers (building_id, spot_label, starts_at, ends_at) values ($1,'חניה 7', now(), now()+interval '3 hours')`, [bid]);

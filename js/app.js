@@ -143,6 +143,7 @@ export async function loadContext() {
   if (!state.user) return;
   const [profile, memberships] = await Promise.all([api.getProfile(), api.myMemberships()]);
   state.profile = profile; state.memberships = memberships;
+  state.onboardedV2 = await api.isOnboardedV2().catch(() => null);
   const approved = memberships.filter((m) => m.status === 'approved');
   const pick = approved.find((m) => m.building_id === savedBuildingId()) || approved[0];
   if (pick) await selectBuilding(pick.building_id, false);

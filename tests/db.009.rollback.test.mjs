@@ -2,7 +2,7 @@
 // 009 can be applied again afterwards; other parts (parking 008, announcements, messages, push queue) keep working.
 import { setup, ok, done } from './harness.mjs';
 import { readFileSync } from 'node:fs';
-const sql = (f) => readFileSync(new URL('../migrations/' + f, import.meta.url), 'utf8');
+const sql = (f) => readFileSync(new URL('../migrations/' + f, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 
 const { db, as, denied } = await setup(['DATABASE_SCHEMA.sql', 'migrations/002_stage3.sql', 'migrations/003_fix_parking_request.sql',
   'migrations/004_stage4.sql', 'migrations/005_explicit_service_grants.sql', 'migrations/006_invite_code_privacy.sql',
@@ -51,7 +51,7 @@ ok(await def('notif_category(text)') === cat0, 'notif_category restored exactly 
 ok(await def('queue_push(uuid,text,text,text)') === queue0, 'queue_push restored exactly (same text as 004)');
 same(S0, S1, ['fns'], 'all functions identical (definitions, security definer, permissions)');
 same(S0, S1, ['trg'], 'all triggers identical');
-same(S0, S1, ['cols'], 'all columns identical (onboarded_v2_at removed, nothing else)');
+same(S0, S1, ['cols'], 'all columns identical (onboarding_v2 removed, nothing else)');
 same(S0, S1, ['grants'], 'table permissions identical');
 same(S0, S1, ['pol'], 'RLS policies identical');
 same(S0, S1, ['data'], 'all data in all tables identical (row by row)');
@@ -67,7 +67,7 @@ ok(true, '009 runs again after the rollback (twice)');
 await as(B, `insert into parking_offers (building_id, spot_label, starts_at, ends_at) values ($1,'חניה 9', now(), now()+interval '3 hours')`, [bid]);
 ok((await db.query(`select count(*)::int c from notifications where type='parking_free'`)).rows[0].c === 2, 're-applied 009 works (parking_free sent)');
 ok((await as(C, 'select send_test_push() r')).rows[0].r === 'queued', 're-applied 009 works (test push)');
-await as(B, 'update profiles set onboarded_v2_at = now() where id = $1', [B]);
+await as(B, 'insert into onboarding_v2 (user_id) values ($1)', [B]);
 const during = (await db.query(`select count(*)::int c from notifications`)).rows[0].c;
 const offers = (await db.query(`select count(*)::int c from parking_offers`)).rows[0].c;
 

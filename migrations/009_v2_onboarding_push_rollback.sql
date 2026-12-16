@@ -2,12 +2,29 @@
 -- ROLLBACK of 009_v2_onboarding_push.sql
 -- Removes only what 009 added and restores the two functions it replaced, exactly as in migration 004.
 -- Does not delete any row from any table.
--- Removing the column onboarded_v2_at removes only the "finished the V2 welcome guide" marks.
+-- Removing the table onboarding_v2 removes only the "finished the V2 welcome guide" marks.
 -- Rows that 009's triggers created while it was active (e.g. notifications) are kept.
 -- The pg_net extension is left installed (it is a standard Supabase extension; other things may use it).
 -- Safe to run more than once. Migration 009 can be run again afterwards.
 -- =====================================================================
 begin;
+
+-- 0. DROP TRIGGER needs ACCESS EXCLUSIVE on the three tables. Take them up front with NOWAIT in a retry
+--    loop, so the script never waits while holding a lock (no deadlock with readers); gives up after ~20 s.
+do $$
+declare tries int := 0;
+begin
+  loop
+    begin
+      lock table public.parking_offers, public.posts, public.push_outbox in access exclusive mode nowait;
+      exit;
+    exception when lock_not_available then
+      tries := tries + 1;
+      if tries >= 100 then raise exception 'הטבלאות עסוקות כרגע. שום דבר לא שונה. נסו שוב בעוד דקה.'; end if;
+      perform pg_sleep(0.2);
+    end;
+  end loop;
+end $$;
 
 -- 1. triggers added by 009
 drop trigger if exists notify_parking_free on public.parking_offers;
@@ -42,7 +59,7 @@ begin
 end $$;
 revoke all on function public.queue_push(uuid,text,text,text) from public, anon, authenticated;
 
--- 4. column added by 009
-alter table public.profiles drop column if exists onboarded_v2_at;
+-- 4. table added by 009 (welcome-guide marks only)
+drop table if exists public.onboarding_v2;
 
 commit;

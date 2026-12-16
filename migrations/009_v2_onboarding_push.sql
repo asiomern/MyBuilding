@@ -1,21 +1,53 @@
 -- =====================================================================
 -- 009 (V2): onboarding marker, notification categories, "spot available" + new help/give notifications,
 -- "send me a test notification", and push dispatch (pg_net -> send-push) driven by Vault secrets.
--- ADDITIVE: new nullable column, new/updated functions and triggers. No row is changed or deleted.
+-- ADDITIVE: one new table, new/updated functions and triggers. No existing row or column is changed or deleted.
 -- The dispatch trigger does NOTHING until the Vault secrets 'push_function_url' and 'push_webhook_secret'
 -- exist (they are set separately, per project, never in Git).
 -- TEST project now. Production only with the V2 release, after emptying push_outbox (no old notifications).
 -- =====================================================================
 
+-- LOCKS (why the first version deadlocked in TEST):
+--   ALTER TABLE profiles and DROP TRIGGER took ACCESS EXCLUSIVE locks, which also block plain readers
+--   (the open app, Realtime, the dashboard). A reader holding parking_offers and wanting profiles,
+--   while this script held profiles and wanted parking_offers = deadlock.
+-- This version takes NO lock that conflicts with readers:
+--   * no ALTER TABLE on existing tables (the welcome-guide marker is a new table),
+--   * no DROP TRIGGER: CREATE OR REPLACE TRIGGER (PostgreSQL 14+) needs only SHARE ROW EXCLUSIVE,
+--     which readers (ACCESS SHARE) never wait for and which never waits for readers,
+--   * those locks are taken up front with NOWAIT inside a retry loop, so the script never sits
+--     waiting while holding another lock (no deadlock possible); it gives up cleanly after ~20 s.
 -- One transaction: either everything is applied or nothing.
--- All four tables are locked up front, in one statement, so a parallel reader (open app, Realtime,
--- the dashboard) cannot cause a deadlock halfway. If they are busy, wait at most 15 s and fail cleanly.
 begin;
-set local lock_timeout = '15s';
-lock table public.profiles, public.parking_offers, public.posts, public.push_outbox in access exclusive mode;
 
--- 1. V2 welcome tour shown once per resident (existing residents see it once as "what's new")
-alter table public.profiles add column if not exists onboarded_v2_at timestamptz;
+-- 0. take the three trigger-table locks up front, never waiting while holding one
+do $$
+declare tries int := 0;
+begin
+  loop
+    begin
+      lock table public.parking_offers, public.posts, public.push_outbox in share row exclusive mode nowait;
+      exit;                                     -- got all three
+    exception when lock_not_available then    -- the sub-block's partial locks are released here
+      tries := tries + 1;
+      if tries >= 100 then raise exception 'הטבלאות עסוקות כרגע (כתיבה פעילה). שום דבר לא שונה. נסו שוב בעוד דקה.'; end if;
+      perform pg_sleep(0.2);
+    end;
+  end loop;
+end $$;
+
+-- 1. V2 welcome guide shown once per resident: a separate table (no change to profiles)
+create table if not exists public.onboarding_v2 (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  done_at timestamptz not null default now()
+);
+alter table public.onboarding_v2 enable row level security;
+drop policy if exists onboarding_v2_own on public.onboarding_v2;
+create policy onboarding_v2_own on public.onboarding_v2 for all to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
+revoke all on public.onboarding_v2 from anon;
+grant select, insert on public.onboarding_v2 to authenticated;
+grant select on public.onboarding_v2 to service_role;
 
 -- 2. Categories. 'always' = about MY parking or a test I asked for: cannot be switched off.
 create or replace function public.notif_category(t text) returns text
@@ -67,8 +99,7 @@ begin
   end if;
   return new;
 end $$;
-drop trigger if exists notify_parking_free on public.parking_offers;
-create trigger notify_parking_free after insert or update of status on public.parking_offers
+create or replace trigger notify_parking_free after insert or update of status on public.parking_offers
   for each row execute function public.notify_parking_free();
 
 -- 4. New help / give posts -> neighbours (category decides push; give is OFF by default)
@@ -85,8 +116,7 @@ begin
    where m.building_id = new.building_id and m.status = 'approved' and m.user_id <> new.author_id;
   return new;
 end $$;
-drop trigger if exists notify_new_post on public.posts;
-create trigger notify_new_post after insert on public.posts for each row execute function public.notify_new_post();
+create or replace trigger notify_new_post after insert on public.posts for each row execute function public.notify_new_post();
 
 -- 5. "Send me a test notification": only to my own devices, at most once per 30 seconds
 create or replace function public.send_test_push() returns text
@@ -131,7 +161,6 @@ begin
   return new;
 end $$;
 revoke all on function public.push_dispatch() from public, anon, authenticated;
-drop trigger if exists push_dispatch on public.push_outbox;
-create trigger push_dispatch after insert on public.push_outbox for each row execute function public.push_dispatch();
+create or replace trigger push_dispatch after insert on public.push_outbox for each row execute function public.push_dispatch();
 
 commit;

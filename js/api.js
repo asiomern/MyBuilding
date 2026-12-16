@@ -248,4 +248,7 @@ export const lastSpotLabel = () => sb.from('parking_offers').select('spot_label'
 // ---------- V2 onboarding & push ----------
 export const sendTestPush = () => sb.rpc('send_test_push').then(must);
 export const myPushDevices = () => sb.rpc('my_push_devices').then(must);
+export const isOnboardedV2 = () => sb.from('onboarding_v2').select('user_id').eq('user_id', me()).maybeSingle()
+  .then(({ data, error }) => (error ? null : !!data));   // null = table missing (migration 009 not applied)
+export const markOnboardedV2 = () => sb.from('onboarding_v2').insert({ user_id: me() }).then(must);
 export const savePushPrefs = (prefs) => updateProfile({ push_prefs: prefs });
