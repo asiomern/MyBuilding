@@ -2,7 +2,9 @@
 -- ROLLBACK of 009_v2_onboarding_push.sql
 -- Removes only what 009 added and restores the two functions it replaced, exactly as in migration 004.
 -- Does not delete any row from any table.
--- Removing the table onboarding_v2 removes only the "finished the V2 welcome guide" marks.
+-- Fits every installed state: the first version of 009 (column profiles.onboarded_v2_at), the current one
+-- (table onboarding_v2), or both (between 009 and 009a).
+-- Removing them removes only the "finished the V2 welcome guide" marks.
 -- Rows that 009's triggers created while it was active (e.g. notifications) are kept.
 -- The pg_net extension is left installed (it is a standard Supabase extension; other things may use it).
 -- Safe to run more than once. Migration 009 can be run again afterwards.
@@ -17,6 +19,10 @@ begin
   loop
     begin
       lock table public.parking_offers, public.posts, public.push_outbox in access exclusive mode nowait;
+      if exists (select 1 from information_schema.columns
+                 where table_schema = 'public' and table_name = 'profiles' and column_name = 'onboarded_v2_at') then
+        lock table public.profiles in access exclusive mode nowait;   -- only when the old column must go
+      end if;
       exit;
     exception when lock_not_available then
       tries := tries + 1;
@@ -59,7 +65,8 @@ begin
 end $$;
 revoke all on function public.queue_push(uuid,text,text,text) from public, anon, authenticated;
 
--- 4. table added by 009 (welcome-guide marks only)
+-- 4. what 009 added for the welcome-guide marks (current: table; first version: column)
 drop table if exists public.onboarding_v2;
+alter table public.profiles drop column if exists onboarded_v2_at;
 
 commit;
