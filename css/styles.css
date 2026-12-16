@@ -376,3 +376,5 @@ code { background: #efece5; padding: 1px 6px; border-radius: 6px; font-size: .9e
 .block { width: 100%; justify-content: center; }
 .success-box { background: #e8f5ee; border: 1px solid #9fd3b4; color: #14532d; border-radius: 12px; padding: 14px; margin: 8px 0; line-height: 1.6; }
 .auth-card .btn.ghost.block { margin-top: 10px; }
+/* test / preview environment banner */
+.env-banner { position: sticky; top: 0; z-index: 60; background: #7c2d12; color: #fff; text-align: center; font-weight: 700; padding: 6px 10px; font-size: .9rem; }

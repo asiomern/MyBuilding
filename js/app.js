@@ -1,6 +1,13 @@
 // App bootstrap + hash router + global realtime (notifications, membership changes).
 // "Large text" is a per-device display preference (not shared data).
 document.documentElement.classList.toggle('big-text', localStorage.getItem('mybuilding.bigText') === '1');
+// Test / preview build: a permanent, unmistakable banner so nobody confuses it with the real app.
+import { APP_ENV } from './config.js';
+if (APP_ENV !== 'production') {
+  document.documentElement.classList.add('env-test');
+  document.addEventListener('DOMContentLoaded', () => document.body.insertAdjacentHTML('afterbegin',
+    '<div class="env-banner" role="note">סביבת בדיקה · דיירים ותוכן לדוגמה בלבד</div>'));
+}
 import { sb, isConfigured } from './supabase.js';
 import { state, isApproved, isManager, savedBuildingId, saveBuildingId } from './state.js';
 import * as api from './api.js';

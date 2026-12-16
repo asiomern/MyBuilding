@@ -1,3 +1,5 @@
+// Which environment this build talks to. 'production' = real residents. The preview build replaces this file.
+export const APP_ENV = 'production';
 // Supabase connection. The publishable key is designed to be public (browser-safe);
 // data is protected by Row Level Security. NEVER put a secret / service_role key here.
 export const SUPABASE_URL = 'https://vyldjgkmhjxfzfmfjzba.supabase.co';

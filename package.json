@@ -4,7 +4,9 @@
   "type": "module",
   "scripts": {
     "test": "node tests/db.test.mjs && node tests/db.stage3.test.mjs && node tests/db.stage4.test.mjs && node tests/cleanup.test.mjs && node tests/frontend.test.mjs",
-    "serve": "npx --yes http-server -p 8080 -c-1 ."
+    "serve": "npx --yes http-server -p 8080 -c-1 .",
+    "preview:build": "node tools/publish-preview.mjs",
+    "serve:test": "node tools/publish-preview.mjs && npx --yes http-server .preview -p 8081 -c-1"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
