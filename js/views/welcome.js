@@ -26,7 +26,8 @@ const STEPS = () => [
   { id: 'help', art: helpArt, title: 'עזרה בין שכנים', text: 'צריכים יד עם חבילה, או לשאול סולם? מבקשים מהשכנים, ומי שיכול עוזר.' },
   { id: 'give', art: giveArt, title: 'מסירה ומכירה', text: 'משהו שכבר לא צריך? מוסרים או מוכרים לשכנים, בלי לצאת מהבניין.' },
   { id: 'news', art: newsArt, title: 'הודעות הבניין', text: 'הודעות מהוועד ומהשכנים, במקום אחד. הודעה רשמית של הוועד מסומנת בבירור.' },
-  ...(isStandalone() ? [] : [{ id: 'install', art: phoneArt, title: 'שמים את האפליקציה במסך הבית', text: 'כך פותחים אותה בלחיצה אחת, כמו כל אפליקציה. לוקח פחות מדקה.' }]),
+  // always shown (also when installed): the guide must be easy to find, for this phone or a neighbour's
+  { id: 'install', art: phoneArt, title: 'שמים את האפליקציה במסך הבית', text: isStandalone() ? 'מצוין, האפליקציה כבר במסך הבית שלך. ההסבר תמיד זמין כאן וב"איך משתמשים?", למשל כדי לעזור לשכן.' : 'כך פותחים אותה בלחיצה אחת, כמו כל אפליקציה, ומקבלים התראות. לוקח פחות מדקה.' },
   { id: 'notify', art: bellArt, title: 'רוצה לדעת כשמתפנה חניה בבניין?', text: 'נשלח התראה לטלפון כשמתפנה חניה, או כשמישהו תפס את החניה שלך.' },
   { id: 'done', art: successArt, title: 'זהו, אפשר להתחיל!', text: 'תמיד אפשר לחזור להדרכה הזו מ"איך משתמשים?" בתפריט שלמטה.' },
 ];
@@ -43,7 +44,10 @@ export async function render(root, { query }) {
   let foot = cont(i === 0 ? 'בואו נתחיל' : 'המשך');
   let extra = '';
   if (st.id === 'install') {
-    foot = html`<a class="btn big primary" href="#/install?from=welcome&ws=${i + 1}">איך עושים את זה? ${arrowLeft()}</a>
+    foot = isStandalone()
+      ? html`<button class="btn big primary" id="next">הלאה ${arrowLeft()}</button>
+        <a class="btn big white" href="#/install?from=welcome&ws=${i}" style="margin-top:10px">לראות את מדריך ההתקנה</a>`
+      : html`<a class="btn big primary" href="#/install?from=welcome&ws=${i + 1}">איך עושים את זה? ${arrowLeft()}</a>
       <button class="btn big white" id="next" style="margin-top:10px">אולי מאוחר יותר</button>`;
   }
   if (st.id === 'notify') {

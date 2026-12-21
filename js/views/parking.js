@@ -59,7 +59,7 @@ export async function render(root, { isCurrent, query }) {
     items: list(), noun: 'חניה', plural: 'חניות', startId: query.id,
     nextLabel: 'החניה הבאה', prevLabel: 'החניה הקודמת',
     item,
-    empty: () => html`<div class="empty-art">${parkingArt('still')}<p>אין כרגע חניות פנויות</p>
+    empty: () => html`<div class="empty-art">${parkingArt('still', { check: false })}<p>אין כרגע חניות פנויות</p>
       <p class="muted">כששכן יפרסם חניה, היא תופיע כאן מיד.</p></div>`,
     onDraw: (el) => el.querySelector('[data-take]')?.addEventListener('click', take),
   });

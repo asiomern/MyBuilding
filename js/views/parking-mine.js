@@ -29,7 +29,7 @@ export async function render(root, { isCurrent }) {
     const mine = live.filter((o) => o.status === 'booked' && o.requested_by === me());
     const pub = live.filter((o) => o.owner_id === me());
     root.querySelector('#list').innerHTML = (!mine.length && !pub.length
-      ? html`<div class="empty-art">${parkingArt('still')}<p>אין לך כרגע חניות</p></div>
+      ? html`<div class="empty-art">${parkingArt('still', { check: false })}<p>אין לך כרגע חניות</p></div>
         <a class="btn big primary" href="#/parking">לחניות הפנויות ${arrowLeft()}</a>
         <a class="btn big soft" href="#/parking/new" style="margin-top:10px">יש לי חניה פנויה</a>`
       : html`
