@@ -1,6 +1,6 @@
 // Service worker: caches the app shell only (network-first). Shared data is never cached –
 // it is always fetched live from Supabase, so residents never see stale community data.
-const CACHE = 'mybuilding-shell-v5';
+const CACHE = 'mybuilding-shell-v6';
 const SHELL = ['./', 'index.html', 'css/styles.css', 'assets/icon.svg', 'assets/icon-192.png', 'assets/icon-512.png', 'manifest.webmanifest'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', (e) => {

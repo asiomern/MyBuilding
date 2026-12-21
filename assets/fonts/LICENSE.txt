@@ -1,2 +1,3 @@
-Heebo (c) The Heebo Project Authors, licensed under the SIL Open Font License 1.1: https://openfontlicense.org
-Source: Google Fonts (hebrew + latin subsets, variable weight 400-800). Hosted locally, no external CDN.
+Rubik (c) The Rubik Project Authors, licensed under the SIL Open Font License 1.1: https://openfontlicense.org
+Source: Google Fonts (hebrew + latin subsets, variable weight 300-900). Hosted locally, no external CDN.
+(heebo-*.woff2 are kept only for the v1 site.)

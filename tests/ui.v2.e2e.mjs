@@ -66,6 +66,10 @@ const layout = (page) => page.evaluate(() => {
     const r = el.getBoundingClientRect(); if (!r.width || !r.height) continue;
     const lh = parseFloat(getComputedStyle(el).lineHeight) || 24;
     if (r.width < 40 && r.height > lh * 3.5) out.push('vertical text: ' + el.textContent.trim().slice(0, 20));
+    const cs = getComputedStyle(el), tx = el.textContent.trim().slice(0, 20);
+    if (cs.textOverflow !== 'ellipsis' && (cs.overflowX !== 'visible' || cs.overflowY !== 'visible') && (el.scrollWidth > el.clientWidth + 2 || el.scrollHeight > el.clientHeight + 2)) out.push('clipped text: ' + tx);
+    if (cs.position !== 'fixed' && (r.right > innerWidth + 1 || r.left < -1)) out.push('text off screen: ' + tx);
+    if (el.closest('#main') && r.top < (document.querySelector('.env-banner')?.getBoundingClientRect().bottom || 0) - 1 && scrollY === 0) out.push('text under banner: ' + tx);
     for (let e = el; e && e !== document.body; e = e.parentElement) {
       const t = getComputedStyle(e).transform;
       if (t && t !== 'none' && /^matrix\(-1/.test(t)) { out.push('mirrored text: ' + el.textContent.trim().slice(0, 20)); break; }
@@ -89,7 +93,7 @@ try {
   ok(Math.abs(bell2.y - bell.y) < 2 && bell2.y >= 0, 'bell stays fixed and fully visible while scrolling');
   await A.evaluate(() => scrollTo(0, 0));
   const font = await A.evaluate(() => getComputedStyle(document.body).fontFamily);
-  ok(font.includes('Heebo'), `Heebo font (${font.split(',')[0]})`);
+  ok(font.includes('Rubik'), `Rubik font (${font.split(',')[0]})`);
   await A.waitForTimeout(1600); await shot(A, '01-home'); await axe(A, 'home');
 
   // ---- parking: one spot per screen ----
@@ -239,7 +243,7 @@ try {
   const views = [[320, 640], [390, 844], [430, 932], [768, 1024], [1280, 800]];
   for (const [w, h] of views) {
     await A.setViewportSize({ width: w, height: h });
-    for (const hash of ['#/home', '#/parking', '#/me', '#/feedback', '#/notify', '#/s/news', '#/welcome?step=1', '#/parking/new?step=0']) {
+    for (const hash of ['#/home', '#/parking', '#/me', '#/feedback', '#/notify', '#/s/news', '#/welcome?step=1', '#/parking/new?step=0', '#/install', '#/install?dev=ios&step=0', '#/install?dev=ios&step=1', '#/install?dev=ios&step=2', '#/install?dev=ios&step=3', '#/install?dev=android&step=0', '#/install?dev=android&step=1', '#/install?dev=android&step=2', '#/install?dev=android&step=3', '#/how', '#/welcome?step=5']) {
       await A.goto(BASE + hash); await A.waitForTimeout(700);
       const bad = await layout(A);
       if (bad.length) ok(false, `layout ${w}px ${hash}: ${bad.join('; ')}`);
@@ -248,12 +252,13 @@ try {
   }
   await A.setViewportSize({ width: 360, height: 740 });
   await A.evaluate(() => { document.documentElement.classList.add('big-text'); localStorage.setItem('mybuilding.bigText', '1'); });
-  for (const hash of ['#/home', '#/parking', '#/me', '#/feedback', '#/parking/new?step=2', '#/s/give']) {
+  for (const hash of ['#/home', '#/parking', '#/me', '#/feedback', '#/parking/new?step=2', '#/s/give', '#/install', '#/install?dev=ios&step=0', '#/install?dev=ios&step=1', '#/install?dev=ios&step=2', '#/install?dev=ios&step=3', '#/install?dev=android&step=0', '#/install?dev=android&step=1', '#/install?dev=android&step=2', '#/install?dev=android&step=3', '#/how', '#/welcome?step=5']) {
     await A.goto(BASE + hash); await A.waitForTimeout(800);
     const bad = await layout(A); if (bad.length) ok(false, `layout big text ${hash}: ${bad.join('; ')}`);
   }
   await A.goto(BASE + '#/home'); await A.waitForTimeout(800); await shot(A, '21-home-bigtext');
   await A.goto(BASE + '#/me'); await A.waitForTimeout(800); await shot(A, '21b-me-bigtext');
+  for (const [k, st] of [['ios', 1], ['ios', 2], ['android', 1], ['android', 2]]) { await A.goto(BASE + `#/install?dev=${k}&step=${st}`); await A.waitForTimeout(700); await shot(A, `22-install-${k}-${st}-bigtext`); }
   await A.evaluate(() => localStorage.setItem('mybuilding.bigText', '0'));
   ok(true, 'responsive pass finished (failures listed above, if any)');
   console.log('INFO  welcome shown automatically on login for:', Object.keys(welcomeShown).join(', ') || 'nobody (migration 009 not applied yet)');

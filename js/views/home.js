@@ -15,15 +15,14 @@ export async function render(root, { isCurrent }) {
   root.innerHTML = html`
     <section class="v2-hello"><div class="hello-row"><a class="avatar-link" href="#/me" aria-label="החשבון שלי">${avatarArt()}</a><span class="hello-bld ${still}">${buildingArt()}</span></div><h1>${greeting()}, ${firstName(state.membership.display_name)}</h1><p class="v2-bld">${state.building.name}</p></section>
     <section class="park-card none ${still}" aria-labelledby="parkCount">
-      ${parkingArt()}
-      <p class="park-count" id="parkCount" aria-live="polite">&nbsp;</p>
+      <div class="park-top"><p class="park-count" id="parkCount" aria-live="polite">&nbsp;</p><span class="park-art">${parkingArt()}</span></div>
       <div id="parkActions"></div>
       <div id="parkMine"></div>
     </section>
     <nav class="tiles ${still}" aria-label="שירותים בבניין">
-      <a class="tile help" href="#/s/help"><span class="tile-text"><span>עזרה בין שכנים</span><small>מבקשים ומשאילים</small></span><span class="tile-art">${helpArt()}</span>${chevLeft()}</a>
-      <a class="tile give" href="#/s/give"><span class="tile-text"><span>מסירה ומכירה</span><small>חפצים שמחכים לבית חדש</small></span><span class="tile-art">${giveArt()}</span>${chevLeft()}</a>
-      <a class="tile news" href="#/s/news"><span class="tile-text"><span>הודעות הבניין</span><small>מהוועד ומהשכנים</small></span><span class="tile-art">${newsArt()}</span>${chevLeft()}</a>
+      <a class="tile help" href="#/s/help"><span class="tile-text"><span>עזרה בין שכנים</span><small>מבקשים ומשאילים</small><span class="tile-go">${chevLeft()}</span></span><span class="tile-art">${helpArt()}</span></a>
+      <a class="tile give" href="#/s/give"><span class="tile-text"><span>מסירה ומכירה</span><small>חפצים שמחכים לבית חדש</small><span class="tile-go">${chevLeft()}</span></span><span class="tile-art">${giveArt()}</span></a>
+      <a class="tile news" href="#/s/news"><span class="tile-text"><span>הודעות הבניין</span><small>מהוועד ומהשכנים</small><span class="tile-go">${chevLeft()}</span></span><span class="tile-art">${newsArt()}</span></a>
     </nav>
     <div id="notice"></div>`.s;
 
@@ -40,7 +39,7 @@ export async function render(root, { isCurrent }) {
     const n = freeNow.length;
     root.querySelector('#parkCount').innerHTML = (n === 0
       ? html`אין כרגע חניות פנויות${freeLater.length ? html`<br><small>${freeLater.length === 1 ? 'חניה אחת תתפנה בהמשך' : `${freeLater.length} חניות יתפנו בהמשך`}</small>` : ''}`
-      : n === 1 ? html`יש כרגע <b>חניה פנויה אחת</b>` : html`יש כרגע <b>${n}</b> חניות פנויות`).s;
+      : n === 1 ? html`<b>1</b> חניה פנויה עכשיו` : html`<b>${n}</b> חניות פנויות עכשיו`).s;
     root.querySelector('.park-card').classList.toggle('none', n === 0);
     const anyFree = n + freeLater.length > 0;
     root.querySelector('#parkActions').innerHTML = html`

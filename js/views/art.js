@@ -13,37 +13,43 @@ const spark = (x, y, s = 6, c = '#fff') => `<path d="M${x} ${y - s}Q${x} ${y} ${
 
 const svg = (cls, w, h, defs, body, label = '') => raw(`<svg class="art ${cls}" viewBox="0 0 ${w} ${h}" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'} fill="none" stroke-linecap="round" stroke-linejoin="round"><defs>${defs}</defs>${body}</svg>`);
 
-// Parking: a car glides into a marked space. The check badge appears only when { check: true }
+// Parking: a car glides into a marked bay on a raised 2.5D slab. The check badge appears only when { check: true }
 // (on the home card it is hidden by CSS while no space is free, so it never suggests availability).
 export const parkingArt = (cls = '', { check = true } = {}) => {
-  const g = ids('slab', 'edge', 'car', 'win', 'sign');
+  const g = ids('slab', 'edge', 'car', 'carD', 'win', 'sign', 'rim', 'bush');
   return svg(`art-parking ${cls}`, 240, 150,
-    lg(g.slab, '#eafaf4', '#bfe9dc') + lg(g.edge, '#7cc9b5', '#4fa893') + lg(g.car, '#ffb648', '#f26b3a', 1, 1) + lg(g.win, '#e0f2fe', '#93c5fd') + lg(g.sign, '#3b82f6', '#1d4ed8'), `
-  ${shadow(120, 141, 108, 7, 0.16)}
-  <rect x="10" y="104" width="220" height="34" rx="15" fill="url(#${g.edge})"/>
-  <rect x="10" y="96" width="220" height="34" rx="15" fill="url(#${g.slab})"/>
-  <path d="M22 98h196" stroke="#fff" stroke-width="2" opacity=".8"/>
-  <path d="M70 102l-3 24M176 102l3 24" stroke="#fff" stroke-width="5"/>
-  <path d="M70 102l-3 24M176 102l3 24" stroke="#9fd8c8" stroke-width="1.2" opacity=".6"/>
-  <g class="art-sign"><path d="M43 60v58" stroke="#94a3b8" stroke-width="4"/>
-    <rect x="25" y="24" width="36" height="38" rx="11" fill="#1e3a8a"/><rect x="25" y="22" width="36" height="36" rx="11" fill="url(#${g.sign})"/>
-    <path d="M37 50V31h8a6 6 0 0 1 0 12h-8" stroke="#fff" stroke-width="4"/><path d="M30 26h20" stroke="#fff" stroke-width="1.6" opacity=".5"/></g>
-  <path class="art-arrow" d="M214 74c-14-20-44-26-70-14" stroke="#fff" stroke-width="3.5" stroke-dasharray="1 8" opacity=".9"/>
-  <path class="art-arrow" d="M150 52l-8 9 11 3" stroke="#fff" stroke-width="3.5" opacity=".9"/>
+    lg(g.slab, '#f2fbf7', '#c9ece0') + lg(g.edge, '#86cfbb', '#3f9a85') + lg(g.car, '#ffc15a', '#f97316', 0.6, 1) + lg(g.carD, '#ea580c', '#c2410c')
+    + lg(g.win, '#f0f9ff', '#8ec5f5', 0.4, 1) + lg(g.sign, '#4f8ff7', '#1d4ed8', 0.6, 1) + lg(g.rim, '#f8fafc', '#94a3b8') + lg(g.bush, '#86efac', '#15803d'), `
+  ${shadow(122, 142, 110, 6, 0.2)}
+  <path d="M8 112q0-12 14-14h196q14 2 14 14v14q0 12-14 12H22q-14 0-14-12z" fill="url(#${g.edge})"/>
+  <path d="M8 106q0-12 14-14h196q14 2 14 14v6q0 12-14 12H22q-14 0-14-12z" fill="url(#${g.slab})"/>
+  <path d="M24 95h192" stroke="#fff" stroke-width="2.2"/>
+  <path d="M66 98l-5 24M182 98l5 24" stroke="#fff" stroke-width="6"/><path d="M66 98l-5 24M182 98l5 24" stroke="#cfe9e0" stroke-width="1" />
+  <path d="M61 122h126" stroke="#fff" stroke-width="3" opacity=".7" stroke-dasharray="10 8"/>
+  <g><circle cx="214" cy="92" r="11" fill="url(#${g.bush})"/><circle cx="204" cy="96" r="8" fill="url(#${g.bush})"/><circle cx="211" cy="87" r="3.5" fill="#fff" opacity=".4"/></g>
+  <g class="art-sign"><path d="M44 62v52" stroke="#64748b" stroke-width="5"/><path d="M42.5 62v52" stroke="#cbd5e1" stroke-width="1.6"/>
+    <path d="M61 26l5 3v34l-5 3z" fill="#1e3a8a"/>
+    <rect x="25" y="22" width="36" height="44" rx="10" fill="url(#${g.sign})"/>
+    <path d="M37 56V32h9a7 7 0 0 1 0 14h-9" stroke="#fff" stroke-width="4.5"/><path d="M30 27h22" stroke="#fff" stroke-width="2" opacity=".55"/></g>
+  <path class="art-arrow" d="M218 66c-14-22-46-28-74-14" stroke="#fff" stroke-width="3.5" stroke-dasharray="1 8" opacity=".95"/>
+  <path class="art-arrow" d="M151 44l-9 9 12 3" stroke="#fff" stroke-width="3.5" opacity=".95"/>
   <g class="art-car">
-    ${shadow(129, 124, 52, 5, 0.22)}
-    <path d="M80 106c0-7 5-11 10-12l12-17c3-4 7-6 12-6h30c5 0 9 2 12 6l12 17c6 1 10 5 10 12v6c0 4-2 6-6 6H86c-4 0-6-2-6-6z" fill="url(#${g.car})"/>
-    <path d="M80 110h98v2c0 4-2 6-6 6H86c-4 0-6-2-6-6z" fill="#c2410c" opacity=".55"/>
-    <path d="M104 93l9-13c1-2 3-3 5-3h22c2 0 4 1 5 3l9 13z" fill="url(#${g.win})"/>
-    <path d="M129 77v16" stroke="#f26b3a" stroke-width="3"/>
-    <path d="M112 74h34" stroke="#fff" stroke-width="2.2" opacity=".75"/><path d="M88 100h12" stroke="#fff" stroke-width="2.2" opacity=".6"/>
-    <rect x="166" y="99" width="9" height="5" rx="2.5" fill="#fef3c7"/>
-    <circle cx="102" cy="117" r="10.5" fill="#1f2937"/><circle cx="102" cy="117" r="4" fill="#e2e8f0"/>
-    <circle cx="158" cy="117" r="10.5" fill="#1f2937"/><circle cx="158" cy="117" r="4" fill="#e2e8f0"/>
+    ${shadow(130, 122, 56, 5, 0.28)}
+    <path d="M78 103c0-8 5-12 11-13l13-18c3-4 8-6 13-6h31c5 0 10 2 13 6l13 18c7 1 11 6 11 13v7c0 4-3 7-7 7H85c-4 0-7-3-7-7z" fill="url(#${g.car})"/>
+    <path d="M78 106h104v4c0 4-3 7-7 7H85c-4 0-7-3-7-7z" fill="url(#${g.carD})"/>
+    <path d="M84 98h92" stroke="#fff" stroke-width="2.4" opacity=".55"/>
+    <path d="M103 89l9-13c1-2 3-3 5-3h12v16z" fill="url(#${g.win})"/><path d="M133 73h11c2 0 4 1 5 3l9 13h-25z" fill="url(#${g.win})"/>
+    <path d="M108 86l8-10M138 86l6-9" stroke="#fff" stroke-width="2.5" opacity=".8"/>
+    <path d="M131 92v16" stroke="#c2410c" stroke-width="1.6" opacity=".6"/><path d="M134 96h6" stroke="#9a3412" stroke-width="2.2"/>
+    <path d="M100 88h-6l-2-3h6z" fill="#ea580c"/>
+    <rect x="171" y="96" width="10" height="6" rx="3" fill="#fef9c3"/><rect x="79" y="97" width="6" height="5" rx="2.5" fill="#fca5a5"/>
+    <circle cx="103" cy="116" r="11" fill="#1f2937"/><circle cx="103" cy="116" r="5.5" fill="url(#${g.rim})"/><circle cx="103" cy="116" r="1.8" fill="#475569"/>
+    <circle cx="159" cy="116" r="11" fill="#1f2937"/><circle cx="159" cy="116" r="5.5" fill="url(#${g.rim})"/><circle cx="159" cy="116" r="1.8" fill="#475569"/>
   </g>
-  <g class="art-spark">${spark(222, 92, 6)}${spark(70, 30, 5, '#fde68a')}${spark(226, 18, 4)}</g>
-  ${check ? `<g class="art-pop"><circle cx="196" cy="40" r="22" fill="#fff"/><circle cx="196" cy="40" r="17" fill="#059669"/><path d="m187 40 6 6 12-13" stroke="#fff" stroke-width="4.5"/></g>` : ''}`);
+  <g class="art-spark">${spark(226, 30, 6)}${spark(76, 24, 5, '#fde68a')}${spark(118, 40, 3.5)}</g>
+  ${check ? `<g class="art-pop"><circle cx="196" cy="42" r="23" fill="#065f46" opacity=".35"/><circle cx="196" cy="40" r="22" fill="#fff"/><circle cx="196" cy="40" r="17" fill="#059669"/><path d="m187 40 6 6 12-13" stroke="#fff" stroke-width="4.5"/></g>` : ''}`);
 };
+
 
 // Success: a check drawn inside an expanding ring, with confetti.
 export const successArt = (cls = '') => {
@@ -86,24 +92,38 @@ export const clockArt = (cls = '') => {
   <circle cx="55" cy="55" r="5" fill="#134e4a"/>`);
 };
 
-// Two friendly neighbours; a package moves from one to the other. Round figures, no hands.
-const person = (x, g, skin, hair) => `
-  ${shadow(x, 85, 18, 2.5, 0.15)}
-  <path d="M${x - 18} 84v-17c0-11 8-20 18-20s18 9 18 20v17z" fill="url(#${g})"/>
-  <path d="M${x - 11} 56q11-7 22 0" stroke="#fff" stroke-width="2" opacity=".45"/>
-  <circle cx="${x}" cy="30" r="13" fill="${skin}"/>
-  <path d="M${x - 13} 29a13 13 0 0 1 26 0c-4-6-9-7-13-7s-9 1-13 7z" fill="${hair}"/>
-  <circle cx="${x - 4.5}" cy="31" r="1.6" fill="#3f2a1d"/><circle cx="${x + 4.5}" cy="31" r="1.6" fill="#3f2a1d"/>
-  <path d="M${x - 4} 36q4 3.5 8 0" stroke="#3f2a1d" stroke-width="1.8"/>`;
+// Two neighbours (head-and-shoulders, no hands) and a parcel passing between them, with a heart.
+const neighbour = (x, g, hairBack, hairFront, flip = false) => `
+  <g transform="translate(${x} 0)${flip ? ' scale(-1 1)' : ''}">
+    ${shadow(0, 119, 28, 2.5, 0.18)}
+    <path d="M-28 120v-20c0-18 12-30 28-30s28 12 28 30v20z" fill="url(#${g.body})"/>
+    <path d="M0 70c16 0 28 12 28 30v20H8c6-14 6-34-8-50z" fill="#000" opacity=".12"/>
+    <path d="M-20 84q4-10 14-13" stroke="#fff" stroke-width="2.4" opacity=".45"/>
+    ${hairBack}
+    <path d="M-6 58h12v13q-6 5-12 0z" fill="url(#${g.neck})"/>
+    <circle cx="0" cy="44" r="17" fill="url(#${g.skin})"/>
+    <circle cx="15" cy="47" r="4" fill="url(#${g.skin})"/>
+    ${hairFront}
+    <circle cx="-2" cy="46" r="2.1" fill="#2b1a12"/><circle cx="9" cy="46" r="2.1" fill="#2b1a12"/>
+    <ellipse cx="-6" cy="52" rx="3.4" ry="2.2" fill="#f472b6" opacity=".35"/><ellipse cx="13" cy="52" rx="3" ry="2" fill="#f472b6" opacity=".35"/>
+    <path d="M0 53q3.5 3.5 7.5 0" stroke="#7a3b22" stroke-width="2"/>
+    <path d="M-10 33q4-5 10-5" stroke="#fff" stroke-width="2" opacity=".35"/>
+  </g>`;
 export const helpArt = (cls = '') => {
-  const g = ids('a', 'b', 'box');
-  return svg(`art-help ${cls}`, 120, 90, lg(g.a, '#60a5fa', '#1d4ed8') + lg(g.b, '#a5b4fc', '#4f46e5') + lg(g.box, '#fcd34d', '#f59e0b'), `
-  ${person(24, g.a, '#f6d3b3', '#5b3a24')}${person(96, g.b, '#d9a27c', '#1f2937')}
-  <g class="art-pass">${shadow(60, 74, 12, 2, 0.15)}
-    <path d="M48 56l12-5 12 5v14l-12 5-12-5z" fill="url(#${g.box})"/><path d="M60 61v14l12-5V56z" fill="#d97706"/>
-    <path d="M48 56l12 5 12-5" stroke="#b45309" stroke-width="1.6"/><path d="M54 53.5l12 5" stroke="#fff" stroke-width="2" opacity=".7"/></g>
-  <g class="art-smile"><path d="M60 22c-3-4-9-2-7 3l7 6 7-6c2-5-4-7-7-3z" fill="#f43f5e"/></g>`);
+  const a = ids('body', 'skin', 'neck'), b = ids('body', 'skin', 'neck'), x = ids('top', 'l', 'r', 'h');
+  const defsA = lg(a.body, '#fda4af', '#e11d48', 0.5, 1) + lg(a.skin, '#fde2cf', '#eab394', 0.5, 1) + lg(a.neck, '#e8b393', '#d19a78');
+  const defsB = lg(b.body, '#fde68a', '#f59e0b', 0.5, 1) + lg(b.skin, '#e3b08a', '#b97b55', 0.5, 1) + lg(b.neck, '#c48a63', '#a8704b');
+  const box = lg(x.top, '#fbe2b8', '#f2c27e') + lg(x.l, '#f0b467', '#d98d3a') + lg(x.r, '#c97a2e', '#a85f1d') + lg(x.h, '#fb7185', '#e11d48', 1, 1);
+  return svg(`art-help ${cls}`, 160, 120, defsA + defsB + box, `
+  ${neighbour(40, a, '', `<path d="M-17 42c0-14 8-21 18-21s17 7 17 17c-7-6-15-8-23-5-5 2-8 5-12 9z" fill="#5b3420"/><path d="M-6 25q6-3 13 0" stroke="#8a5a3c" stroke-width="2"/>`)}
+  ${neighbour(120, b, `<path d="M-19 46c0-18 8-28 19-28s19 10 19 28v18c-8 5-30 5-38 0z" fill="#1f2937"/>`, `<path d="M-17 40c2-12 9-18 17-18s15 6 17 16c-9-1-17-5-22-11-3 6-7 10-12 13z" fill="#2d3748"/><circle cx="0" cy="20" r="7" fill="#1f2937"/>`, true)}
+  <g class="art-pass">${shadow(80, 112, 15, 2.5, 0.2)}
+    <path d="M80 76l17 8-17 8-17-8z" fill="url(#${x.top})"/>
+    <path d="M63 84l17 8v20l-17-8z" fill="url(#${x.l})"/><path d="M97 84l-17 8v20l17-8z" fill="url(#${x.r})"/>
+    <path d="M71.5 80l17 8v6" stroke="#b7792f" stroke-width="3" opacity=".7"/><path d="M66 86l12 5.6" stroke="#fff" stroke-width="1.6" opacity=".6"/></g>
+  <g class="art-smile"><path d="M80 66c-4-6-14-4-12 4 1 4 6 7 12 11 6-4 11-7 12-11 2-8-8-10-12-4z" fill="url(#${x.h})"/><path d="M72 66q2-3 5-2" stroke="#fff" stroke-width="2" opacity=".7"/></g>`);
 };
+
 
 // Building whose windows light up one after another (welcome, home header).
 export const buildingArt = (cls = '') => {
@@ -162,40 +182,50 @@ export const feedbackArt = (cls = '') => {
   <g class="art-wrench"><path d="M52 62l22-22m4-6a10 10 0 0 0-12 12l-18 18a5 5 0 0 0 7 7l18-18a10 10 0 0 0 12-12l-6 6-5-1-1-5z" fill="#5eead4" stroke="#134e4a" stroke-width="2.5"/></g>`);
 };
 
-// Open box with household items popping up (give / sell).
+// Open cardboard box (2.5D) with a plant, books and a price tag rising out of it (give / sell).
 export const giveArt = (cls = '') => {
-  const g = ids('front', 'side', 'mug', 'leaf');
-  return svg(`art-give ${cls}`, 120, 90, lg(g.front, '#fcd9a8', '#f2a65a') + lg(g.side, '#e08a3c', '#c2410c') + lg(g.mug, '#93c5fd', '#3b82f6') + lg(g.leaf, '#86efac', '#16a34a'), `
-  ${shadow(60, 85, 40, 3.5)}
+  const g = ids('l', 'r', 'in', 'fl', 'fr', 'leaf', 'leaf2', 'b1', 'b2', 'tag');
+  return svg(`art-give ${cls}`, 160, 120,
+    lg(g.l, '#fcd9a8', '#eeaa5c') + lg(g.r, '#d9893b', '#b5651d') + lg(g.in, '#7c3f12', '#a8611f') + lg(g.fl, '#fde3bd', '#f2b46a') + lg(g.fr, '#e8a04f', '#c97728')
+    + lg(g.leaf, '#86efac', '#16a34a') + lg(g.leaf2, '#4ade80', '#15803d') + lg(g.b1, '#60a5fa', '#1d4ed8') + lg(g.b2, '#fb7185', '#be123c') + lg(g.tag, '#ffffff', '#fef3c7'), `
+  ${shadow(80, 114, 48, 4, 0.22)}
+  <path d="M38 62l42-18 8-14-42 18z" fill="url(#${g.fl})"/><path d="M80 44l42 18 8-14-42-18z" fill="url(#${g.fr})"/>
+  <path d="M38 62l42-18 42 18-42 18z" fill="url(#${g.in})"/>
   <g class="art-items">
-    <rect x="40" y="18" width="12" height="28" rx="2" fill="#f43f5e"/><path d="M42 22h8" stroke="#fff" stroke-width="1.6" opacity=".7"/>
-    <path d="M70 40v-12c0-2 2-4 4-4h8c2 0 4 2 4 4v12z" fill="url(#${g.mug})"/><path d="M86 30h3a3 3 0 0 1 0 6h-3" stroke="#3b82f6" stroke-width="2.5"/>
-    <path d="M58 40c-2-12 2-20 8-24-1 9 0 16-4 24z" fill="url(#${g.leaf})"/>
+    <path d="M60 64c-8-14-6-30 4-38 0 12 2 24-2 38z" fill="url(#${g.leaf})"/><path d="M64 66c2-16 12-26 24-28-6 10-12 20-20 30z" fill="url(#${g.leaf2})"/>
+    <path d="M58 64c-10-8-16-16-16-26 8 4 14 12 18 24z" fill="url(#${g.leaf2})"/><path d="M62 34q2 10 1 22" stroke="#fff" stroke-width="1.6" opacity=".5"/>
+    <g transform="rotate(-8 100 50)"><rect x="86" y="44" width="30" height="9" rx="2.5" fill="url(#${g.b1})"/><rect x="88" y="35" width="26" height="9" rx="2.5" fill="url(#${g.b2})"/><path d="M90 48h20M92 39h16" stroke="#fff" stroke-width="1.6" opacity=".6"/></g>
   </g>
-  <path d="M30 44h60l8-6H38z" fill="#7c2d12" opacity=".75"/>
-  <path d="M30 44h60v34a4 4 0 0 1-4 4H34a4 4 0 0 1-4-4z" fill="url(#${g.front})"/>
-  <path d="M90 44l8-6v34a4 4 0 0 1-2 3.5L90 80z" fill="url(#${g.side})"/>
-  <path d="M30 44l-8 10h56l12-10z" fill="#fbbf72"/><path d="M90 44l10 9-8 2-2-11z" fill="#ea8a3a"/>
-  <path d="M36 56h22" stroke="#fff" stroke-width="2.4" opacity=".6"/>
-  <path d="M52 66l6 6 10-12" stroke="#c2410c" stroke-width="3" opacity=".55"/>`);
+  <path d="M38 62l42 18v34l-42-18z" fill="url(#${g.l})"/><path d="M122 62l-42 18v34l42-18z" fill="url(#${g.r})"/>
+  <path d="M38 62l42 18-14 10-40-17z" fill="#fbe0b6"/><path d="M122 62l-42 18 12 10 42-17z" fill="#e39a4c"/>
+  <path d="M44 72l30 13" stroke="#fff" stroke-width="2.4" opacity=".55"/>
+  <g class="art-tag"><path d="M126 76l-6 8" stroke="#7c2d12" stroke-width="1.6"/>
+    <path d="M112 84h20a4 4 0 0 1 4 4v14a4 4 0 0 1-4 4h-20l-7-11z" fill="url(#${g.tag})"/><circle cx="111.5" cy="95" r="2" fill="#c2410c"/>
+    <path d="M118 101v-8h6a3 3 0 0 1 3 3v3M121 90v8h6a3 3 0 0 0 3-3v-5" stroke="#c2410c" stroke-width="1.8"/></g>`);
 };
 
-// Megaphone with a message bubble (building announcements).
+
+// 2.5D megaphone with a message bubble and sound waves (building announcements).
 export const newsArt = (cls = '') => {
-  const g = ids('horn', 'bub');
-  return svg(`art-news ${cls}`, 120, 90, lg(g.horn, '#fda4af', '#e11d48', 1, 1) + lg(g.bub, '#ffffff', '#ffe4e6'), `
-  ${shadow(52, 85, 36, 3.5)}
-  <g class="art-mega">
-    <path d="M30 70l8 12h8l-4-14z" fill="#9f1239"/>
-    <rect x="16" y="46" width="18" height="22" rx="6" fill="#be123c"/>
-    <path d="M32 48l42-20v58L32 66z" fill="url(#${g.horn})"/>
-    <ellipse cx="74" cy="57" rx="7" ry="29" fill="#9f1239"/><ellipse cx="74" cy="57" rx="4" ry="22" fill="#fecdd3"/>
-    <path d="M36 50l34-16" stroke="#fff" stroke-width="2.4" opacity=".6"/>
+  const g = ids('cone', 'mouth', 'band', 'bub', 'handle');
+  return svg(`art-news ${cls}`, 160, 120,
+    lg(g.cone, '#fffaf2', '#fdba74') + `<radialGradient id="${g.mouth}" cx=".4" cy=".4" r=".7"><stop offset="0" stop-color="#7f1d1d"/><stop offset="1" stop-color="#e11d48"/></radialGradient>` + lg(g.band, '#fde047', '#f59e0b') + lg(g.bub, '#ffffff', '#ffe4e6') + lg(g.handle, '#475569', '#1e293b'), `
+  ${shadow(66, 113, 44, 4, 0.22)}
+  <g class="art-mega" transform="rotate(-14 60 70)">
+    <path d="M44 76h12l4 26c0 4-12 4-14 0z" fill="url(#${g.handle})"/>
+    <ellipse cx="30" cy="70" rx="7" ry="13" fill="#c2410c"/>
+    <path d="M30 57l72-26v78l-72-26z" fill="url(#${g.cone})"/>
+    <path d="M30 70l72-0v39l-72-26z" fill="#ea580c" opacity=".18"/>
+    <path d="M46 51l10-3.6v45l-10-3.6z" fill="url(#${g.band})"/>
+    <ellipse cx="102" cy="70" rx="13" ry="39" fill="#f97316"/><ellipse cx="103" cy="70" rx="9" ry="33" fill="url(#${g.mouth})"/>
+    <path d="M36 59l60-21" stroke="#fff" stroke-width="3" opacity=".8"/>
   </g>
-  <g class="art-bubble"><path d="M88 6h22a6 6 0 0 1 6 6v14a6 6 0 0 1-6 6h-12l-8 7v-7a6 6 0 0 1-6-6V12a6 6 0 0 1 6-6z" fill="#fda4af"/>
-    <path d="M86 4h22a6 6 0 0 1 6 6v14a6 6 0 0 1-6 6h-12l-8 7v-7a6 6 0 0 1-6-6V10a6 6 0 0 1 6-6z" fill="url(#${g.bub})"/>
-    <path d="M92 14h14M92 21h9" stroke="#e11d48" stroke-width="2.6"/></g>
-  <path class="art-waves" d="M86 48c4 5 4 13 0 18M94 42c7 9 7 21 0 30" stroke="#f59e0b" stroke-width="3"/>`);
+  <path class="art-waves" d="M126 74c5 6 5 16 0 22M134 64c9 11 9 31 0 42" stroke="#fbbf24" stroke-width="3.5"/>
+  <g class="art-bubble"><path d="M108 8h38a8 8 0 0 1 8 8v20a8 8 0 0 1-8 8h-20l-11 9v-9h-7a8 8 0 0 1-8-8V16a8 8 0 0 1 8-8z" fill="#9f1239" opacity=".3" transform="translate(2 3)"/>
+    <path d="M108 8h38a8 8 0 0 1 8 8v20a8 8 0 0 1-8 8h-20l-11 9v-9h-7a8 8 0 0 1-8-8V16a8 8 0 0 1 8-8z" fill="url(#${g.bub})"/>
+    <circle cx="115" cy="26" r="3.4" fill="#e11d48"/><circle cx="127" cy="26" r="3.4" fill="#f97316"/><circle cx="139" cy="26" r="3.4" fill="#f59e0b"/>
+    <path d="M106 14q2-3 6-3" stroke="#fff" stroke-width="2"/></g>
+  <g class="art-spark">${spark(20, 26, 5, '#fde68a')}${spark(92, 14, 4)}</g>`);
 };
 
 // Small avatar mark for the profile link in the home header.
