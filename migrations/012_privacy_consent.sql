@@ -3,6 +3,9 @@
 --   (a) at sign-up, when the sign-up form sent the current version (the box must be ticked to submit), or
 --   (b) in the app, by tapping "קראתי ואני מאשר/ת" (accept_privacy_policy()).
 -- Clients cannot insert/update/delete rows directly, cannot choose the time, and cannot write for anyone else.
+-- Server-side enforcement: a new account cannot be created unless the sign-up carried the current version
+-- (on_auth_user_consent_required, BEFORE INSERT). Accounts created by an administrator must carry it as well.
+-- Stored per consent: user id, version, time, source – nothing else (no IP, device or e-mail).
 -- Rollback: 012_privacy_consent_rollback.sql
 
 create table if not exists public.privacy_consents (
@@ -22,7 +25,7 @@ create policy privacy_consents_select_own on public.privacy_consents
 
 -- The version in force. Publishing a changed policy = a new migration that changes this value.
 create or replace function public.privacy_policy_version() returns text
-language sql immutable as $$ select '2026-12-23'::text $$;
+language sql immutable as $$ select '1'::text $$;
 grant execute on function public.privacy_policy_version() to anon, authenticated, service_role;
 
 -- (b) in-app acceptance by the signed-in person, for the current version only; the server sets the time.
@@ -57,3 +60,17 @@ revoke all on function public.record_signup_consent() from public, anon, authent
 drop trigger if exists on_auth_user_consent on auth.users;
 create trigger on_auth_user_consent after insert on auth.users
   for each row execute function public.record_signup_consent();
+
+-- Enforcement on the server (not only in the form): refuse to create an account without consent to the current version.
+create or replace function public.require_signup_consent() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.raw_user_meta_data ->> 'privacy_version' is distinct from public.privacy_policy_version() then
+    raise exception 'privacy_consent_required: כדי לפתוח חשבון צריך לאשר את מדיניות הפרטיות';
+  end if;
+  return new;
+end $$;
+revoke all on function public.require_signup_consent() from public, anon, authenticated;
+drop trigger if exists on_auth_user_consent_required on auth.users;
+create trigger on_auth_user_consent_required before insert on auth.users
+  for each row execute function public.require_signup_consent();

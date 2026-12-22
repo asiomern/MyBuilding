@@ -70,7 +70,11 @@ export function render(root, { query }) {
         await api.signIn(values.email, values.password);
       }
       // onAuthStateChange in app.js loads context and routes
-    } catch (ex) { err.textContent = friendlyError(ex); btn.disabled = false; }
+    } catch (ex) {
+      // the server refuses accounts without consent (migration 012) – Supabase reports it as a database error
+      err.textContent = mode === 'signup' && /privacy_consent_required|Database error saving new user/i.test(ex?.message || '') ? 'כדי לפתוח חשבון צריך לאשר את מדיניות הפרטיות. רעננו את המסך ונסו שוב' : friendlyError(ex);
+      btn.disabled = false;
+    }
   }
   draw();
 }

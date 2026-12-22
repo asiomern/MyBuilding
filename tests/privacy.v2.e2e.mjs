@@ -74,6 +74,29 @@ const old = await D.sb.rpc('accept_privacy_policy', { p_version: '1999-01-01' })
 ok(!!old.error, 'accepting an old version → refused');
 ok((await D.sb.from('privacy_consents').select('*')).data?.length === 0, 'dana still has no consent record');
 
+// 3b. the SERVER refuses an account without consent (real sign-up call to TEST; refused → no account, no e-mail)
+{ const anon = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false } });
+  const r1 = await anon.auth.signUp({ email: `no-consent-${Date.now()}@example.com`, password: 'abcdef12', options: { data: { full_name: 'בלי הסכמה' } } });
+  ok(!!r1.error && !r1.data?.user, `server: sign-up without consent → refused (${r1.error?.status} ${r1.error?.message?.slice(0, 40)})`);
+  const r2 = await anon.auth.signUp({ email: `old-consent-${Date.now()}@example.com`, password: 'abcdef12', options: { data: { full_name: 'גרסה ישנה', privacy_version: '0' } } });
+  ok(!!r2.error && !r2.data?.user, 'server: sign-up with an old policy version → refused'); }
+
+// 3c. "אחר כך" (dana): the notice goes away on this phone, she is NOT counted as consenting, and can still accept later from the personal area
+{ const { ctx, page } = await fresh();
+  await page.goto(BASE + '#/login'); await page.fill('[name=email]', acc.users.dana.email); await page.fill('[name=password]', acc.password);
+  await page.click('button[type=submit]'); await page.waitForFunction(() => !location.hash.startsWith('#/login'), null, { timeout: 15000 });
+  await page.evaluate((u) => localStorage.setItem('mybuilding.onboardedV2', u), D.uid);
+  await page.goto(BASE + '#/home'); await page.waitForSelector('.pv-notice', { timeout: 15000 });
+  await page.getByRole('button', { name: 'אחר כך' }).click();
+  ok(await page.locator('.pv-notice').count() === 0, '"אחר כך" hides the notice');
+  await page.goto(BASE + '#/home'); await page.waitForTimeout(2500);
+  ok(await page.locator('.pv-notice').count() === 0, 'the notice does not come back on this phone');
+  ok((await D.sb.from('privacy_consents').select('*')).data?.length === 0, '"אחר כך" is NOT recorded as consent');
+  await page.goto(BASE + '#/me'); await page.getByRole('link', { name: 'מדיניות פרטיות' }).click();
+  await page.waitForSelector('#pvOk', { timeout: 10000 });
+  ok(await page.locator('#pvOk').isVisible(), 'later: personal area → מדיניות פרטיות → "קראתי ואני מאשר/ת" is available (not pressed – dana stays without consent)');
+  await ctx.close(); }
+
 // 4. existing resident (miriam): one-time notice on home → read → accept → recorded once, server time
 { const { ctx, page } = await fresh();
   await page.goto(BASE + '#/login'); await page.fill('[name=email]', acc.users.miriam.email); await page.fill('[name=password]', acc.password);
@@ -86,7 +109,7 @@ ok((await D.sb.from('privacy_consents').select('*')).data?.length === 0, 'dana s
     ok(await page.locator('.tiles').isVisible(), 'the notice does not block the app');
     await page.getByRole('link', { name: 'לקריאה ואישור' }).click(); await page.waitForSelector('#pvOk', { timeout: 10000 });
     await page.click('#pvOk'); await page.waitForSelector('.pv-done', { timeout: 10000 });
-    const rows = (await M.sb.from('privacy_consents').select('*')).data;
+    const rows = (await M.sb.from('privacy_consents').select('*').eq('policy_version', VERSION)).data;
     ok(rows.length === 1 && rows[0].policy_version === VERSION && rows[0].source === 'in_app' && Math.abs(new Date(rows[0].accepted_at) - Date.now()) < 120000,
       'tapping "קראתי ואני מאשר/ת" → one record (version, in_app, server time)');
   } else ok(true, '(miriam already accepted in an earlier run – notice/accept steps skipped)');
@@ -97,7 +120,7 @@ ok((await D.sb.from('privacy_consents').select('*')).data?.length === 0, 'dana s
   await page.goto(BASE + '#/me'); ok(await page.locator('a[href="#/privacy"]').count() === 1, 'personal area links to the policy');
   await ctx.close(); }
 const again = await M.sb.rpc('accept_privacy_policy', { p_version: VERSION });
-const rowsM = (await M.sb.from('privacy_consents').select('*')).data;
+const rowsM = (await M.sb.from('privacy_consents').select('*').eq('policy_version', VERSION)).data;
 ok(!again.error && rowsM.length === 1, 'accepting again → still one record');
 const upd = await M.sb.from('privacy_consents').update({ accepted_at: '2020-01-01T00:00:00Z' }).eq('user_id', M.uid).select();
 ok(!!upd.error || !upd.data?.length, 'back-dating my own consent → refused');

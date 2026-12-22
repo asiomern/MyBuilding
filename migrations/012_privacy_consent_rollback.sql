@@ -1,4 +1,6 @@
 -- Rollback of 012. NOTE: drops the consent records themselves (export them first if they must be kept).
+drop trigger if exists on_auth_user_consent_required on auth.users;
+drop function if exists public.require_signup_consent();
 drop trigger if exists on_auth_user_consent on auth.users;
 drop function if exists public.record_signup_consent();
 drop function if exists public.accept_privacy_policy(text);

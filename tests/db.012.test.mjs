@@ -16,15 +16,19 @@ const count = async (w = 'true') => +(await db.query(`select count(*) n from pri
 await db.exec(sql('012_privacy_consent.sql'));
 ok(await count() === 0, 'after 012: existing residents are NOT marked as having consented (0 records)');
 const V = (await db.query('select privacy_policy_version() v')).rows[0].v;
-ok(V === '2026-12-23', 'current policy version: ' + V);
+ok(V === '1', 'current policy version: ' + V);
+const cols = (await db.query(`select string_agg(column_name, ',' order by ordinal_position) c from information_schema.columns where table_name='privacy_consents'`)).rows[0].c;
+ok(cols === 'user_id,policy_version,accepted_at,source', 'consent record holds only: ' + cols + ' (no e-mail, IP or device)');
 
 // sign-up with the box ticked (form sends the version) → recorded; without → nothing; old/wrong version → nothing
 await db.exec(`insert into auth.users (id, email, raw_user_meta_data) values ('${NEW1}','n1@example.com', '{"full_name":"א","privacy_version":"${V}"}')`);
-await db.exec(`insert into auth.users (id, email, raw_user_meta_data) values ('${NEW2}','n2@example.com', '{"full_name":"ב"}')`);
-await db.exec(`insert into auth.users (id, email, raw_user_meta_data) values ('${NEW3}','n3@example.com', '{"full_name":"ג","privacy_version":"1999-01-01"}')`);
+const refuse = (q) => db.exec(q).then(() => false, (e) => /privacy_consent_required/.test(e.message));
+ok(await refuse(`insert into auth.users (id, email, raw_user_meta_data) values ('${NEW2}','n2@example.com', '{"full_name":"ב"}')`), 'SERVER enforcement: account creation without consent → refused');
+ok(await refuse(`insert into auth.users (id, email, raw_user_meta_data) values ('${NEW3}','n3@example.com', '{"full_name":"ג","privacy_version":"0"}')`), 'SERVER enforcement: consent to an old version → refused');
+ok(await refuse(`insert into auth.users (id, email) values ('${id('14')}','n4@example.com')`), 'SERVER enforcement: no metadata at all → refused');
+ok(+(await db.query(`select count(*) n from auth.users where id in ('${NEW2}','${NEW3}','${id('14')}')`)).rows[0].n === 0, 'refused sign-ups leave no account behind');
 const r1 = (await db.query(`select source, accepted_at > now() - interval '1 minute' fresh from privacy_consents where user_id='${NEW1}'`)).rows;
 ok(r1.length === 1 && r1[0].source === 'signup' && r1[0].fresh, 'sign-up with the box ticked → one record (source signup, server time)');
-ok(await count(`user_id in ('${NEW2}','${NEW3}')`) === 0, 'sign-up without the version / with an old version → no record');
 ok((await db.query(`select full_name from profiles where id='${NEW1}'`)).rows[0]?.full_name === 'א', 'profile creation at sign-up still works');
 
 // in-app acceptance: own, current version only, idempotent, server time
@@ -32,7 +36,7 @@ const t1 = (await as(OLD1, 'select accept_privacy_policy($1) t', [V])).rows[0].t
 ok(t1 && await count(`user_id='${OLD1}' and source='in_app'`) === 1, 'existing resident taps "קראתי ואני מאשר/ת" → one record (in_app)');
 const t2 = (await as(OLD1, 'select accept_privacy_policy($1) t', [V])).rows[0].t;
 ok(+new Date(t1) === +new Date(t2) && await count(`user_id='${OLD1}'`) === 1, 'tapping again → still one record, original time kept');
-ok(/stale/.test(await denied(OLD2, 'select accept_privacy_policy($1)', ['1999-01-01'])), 'an old version cannot be accepted');
+ok(/stale/.test(await denied(OLD2, 'select accept_privacy_policy($1)', ['0'])), 'an old version cannot be accepted');
 { const d = await denied(null, 'select accept_privacy_policy($1)', [V]); ok(d && d !== 'no-rows', 'not signed in → refused: ' + d); }
 ok(await count(`user_id='${OLD2}'`) === 0, 'OLD2 (did nothing) still has no record');
 
@@ -60,8 +64,8 @@ ok(await count(`user_id='${NEW1}'`) === 0, 'deleted account → its consent reco
 await db.exec(sql('012_privacy_consent_rollback.sql'));
 const gone = (await db.query(`select to_regclass('public.privacy_consents') t, (select count(*) from pg_trigger where tgname='on_auth_user_consent') g`)).rows[0];
 ok(gone.t === null && +gone.g === 0, 'rollback removes table, functions and trigger');
-await db.exec(`insert into auth.users (id, email, raw_user_meta_data) values ('${id('21')}','r@example.com','{"privacy_version":"${V}"}')`);
-ok(true, 'after rollback, sign-up still works');
+await db.exec(`insert into auth.users (id, email, raw_user_meta_data) values ('${id('21')}','r@example.com','{"full_name":"ר"}')`);
+ok(true, 'after rollback, sign-up works again without consent (enforcement removed)');
 await db.exec(sql('012_privacy_consent.sql')); await db.exec(sql('012_privacy_consent.sql'));
 ok(await count() === 0, 're-applying 012 (twice) works and still marks nobody');
 done('migration 012');

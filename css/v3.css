@@ -356,3 +356,4 @@ html { -webkit-tap-highlight-color: transparent; }   /* our own press feedback i
 .pv-notice-btns { display: flex; flex-wrap: wrap; gap: 10px; }
 .pv-notice-btns .btn { flex: 1 1 auto; min-height: 52px; white-space: nowrap; }
 bdi { white-space: nowrap; }   /* times like 08:00 never break at the colon (all <bdi> in the app are short times/numbers) */
+.pv a { color: var(--brand-deep); font-weight: 600; overflow-wrap: anywhere; text-underline-offset: 3px; }
