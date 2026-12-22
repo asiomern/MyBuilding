@@ -43,7 +43,7 @@ const audit = (page) => page.evaluate(() => {
     }
   }
   for (const el of document.querySelectorAll('body *')) {
-    if (!visible(el) || el.closest('#boot, .sr-only, .skip')) continue;
+    if (!visible(el) || el.closest('#boot, .sr-only, .skip, .ph-run')) continue;   // .ph-run: the gliding placeholder is wider than its window on purpose (clipped)
     const own = [...el.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim().length > 1); if (!own) continue;
     const cs = getComputedStyle(el), r = el.getBoundingClientRect(), tx = el.textContent.trim().replace(/\s+/g, ' ').slice(0, 30);
     // 2. cut off
@@ -62,6 +62,15 @@ const audit = (page) => page.evaluate(() => {
       for (const t of tops) if (t - last > lh2 * 0.5) { lines++; last = t; }
       if (lines > Math.max(words, 1)) add('button label over-wrapped', el, tx);
     }
+  }
+  // 5. placeholder that does not fit its field (unless the app shows it in full another way: .ph-run / .ph-full)
+  const cv = document.createElement('canvas').getContext('2d');
+  for (const el of document.querySelectorAll('input[placeholder]')) {
+    if (!visible(el) || el.value || !el.placeholder) continue;
+    const cs = getComputedStyle(el); cv.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    const avail = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const handled = el.parentElement?.querySelector('.ph-run, .ph-full') || el.closest('.ph-wrap')?.querySelector('.ph-run, .ph-full');
+    if (cv.measureText(el.placeholder).width > avail + 1 && !handled) add('placeholder cut off', el, el.placeholder);
   }
   if (document.documentElement.scrollWidth > innerWidth + 1) out.push(`page scrolls sideways (${document.documentElement.scrollWidth}>${innerWidth})`);
   return out;

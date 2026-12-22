@@ -25,7 +25,9 @@ const L = (group, file) => ({ ...LAYOUT[group].find((x) => x.file === file), dir
 const CALIB = {
   'parkOut.car': { dx: 680, dy: 600 }, 'parkOut.shadow': { dx: 680, dy: 600 }, 'parkOut.arrow': { dx: 260, dy: 420 },   // final pose: driven out of the spot
   'find.magnifier': { scale: 1.3, dx: 90, dy: 40 },
-  'news.body': { scale: 1.3, dx: -40, dy: -40 }, 'news.building': { scale: 1.25 }, 'news.bubble': { scale: 1.2 }, 'news.waves': { scale: 1.2 },
+  'news.body': { scale: 1.3, dx: -40, dy: -40 }, 'news.building': { scale: 1.25 },
+  'news.bubble': { scale: 1.2, o: [43.8, 40.4] },                 // o: grows from the centre of its oval body, like the symbol inside it (v12)
+  'news.waves': { scale: 1.2, dx: 80, dy: 71, o: [42.7, 40] },    // dx/dy: centred in the bubble's oval body (v12); o: grows from its own centre
   'install.icon': { scale: 2.6 },
 };
 
@@ -154,7 +156,7 @@ for (const [scene, def] of Object.entries(SCENES)) {
     layers.push({
       name: p.name, z: p.z, flip: p.flip || undefined, opacity: p.opacity,
       l: pct(p.box.l - L0, SW), t: pct(p.box.t - T0, SH), w: pct(p.box.w, SW), h: pct(p.box.h, SH),
-      o: p.pv ? [pct(p.pv[0] - p.box.l, p.box.w), pct(p.pv[1] - p.box.t, p.box.h)] : undefined,
+      o: p.calib.o ? p.calib.o : p.pv ? [pct(p.pv[0] - p.box.l, p.box.w), pct(p.pv[1] - p.box.t, p.box.h)] : undefined,
       shift: p.calib.dx || p.calib.dy ? [pct(p.calib.dx || 0, p.box.w), pct(p.calib.dy || 0, p.box.h)] : undefined,
       start: p.start ? { x: pct(p.start.dx, p.box.w), y: pct(p.start.dy, p.box.h), s: +p.start.s.toFixed(3) } : undefined,
     });

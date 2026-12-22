@@ -238,7 +238,7 @@ body:not(.signed-out):not(.wizard-mode) { padding-bottom: calc(var(--tabbar-h) +
 
 /* D · megaphone: short "call" of the body, the waves open out, the (empty, decorative) bubble pops */
 .sc-news .p-body { --pa: megaCall; --pd: 620ms; }
-.sc-news .p-waves { --pa: waveOpen; --pd: 560ms; --pdl: 240ms; }
+.sc-news .p-waves { --pa: waveOpen; --pd: 520ms; --pdl: 640ms; }   /* after the bubble has popped in (v12) */
 .sc-news .p-bubble { --pa: popIn; --pd: 480ms; --pdl: 380ms; --pe: cubic-bezier(.34,1.56,.64,1); }
 .sc-news .p-building { --pa: fadeIn; --pd: 320ms; }
 @keyframes megaCall { 0% { opacity: 0; transform: scale(.9) rotate(4deg); } 45% { opacity: 1; transform: scale(1.04) rotate(-2deg); } }
@@ -314,3 +314,16 @@ html { -webkit-tap-highlight-color: transparent; }   /* our own press feedback i
 .req-list li > .grow { flex: 1 1 150px; }
 /* own e-mail: left-to-right, breaks only after the @ when it must */
 .ph-mail { overflow-wrap: normal; word-break: normal; text-align: center; }
+
+/* ---- v12: placeholder longer than its field (js/lib/placeholder.js) – same font size, never shrunk ---- */
+.ph-wrap { position: relative; display: block; }
+.ph-wrap input::placeholder, .ph-run { color: #767c85; opacity: 1; }
+.ph-wrap.ph-on:not(:focus-within):not(.has-val) > input::placeholder { color: transparent; }
+.ph-run { position: absolute; display: flex; align-items: center; overflow: hidden; white-space: nowrap; pointer-events: none; }
+.ph-run > span { display: inline-block; will-change: transform; animation: ph-glide var(--ph-d, 8s) ease-in-out .8s 6 alternate both; }
+@keyframes ph-glide { 0%, 20% { transform: translateX(0); } 80%, 100% { transform: translateX(var(--ph-x, 0)); } }
+.ph-wrap:focus-within .ph-run, .ph-wrap.has-val .ph-run { display: none; }
+.ph-full { display: block; margin-top: 8px; color: var(--muted); font-size: 1rem; line-height: 1.4; }
+@media (prefers-reduced-motion: reduce) { .ph-run { display: none; } }
+.ph-wrap.ph-static > input::placeholder { color: transparent; }
+.ph-run { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%); }

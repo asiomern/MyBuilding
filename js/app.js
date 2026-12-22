@@ -14,6 +14,7 @@ import * as api from './api.js';
 import { watchGlobal, clearViewChannels, runResume } from './realtime.js';
 import { html } from './lib/format.js';
 import { icon, toast, fillAvatars } from './ui.js';
+import { watchPlaceholders } from './lib/placeholder.js';
 
 // Screens load on demand (one small module when first opened), so the first screen is not held up by
 // ~40 modules it does not need. The frozen v1 screens are never fetched unless reached.
@@ -79,6 +80,7 @@ export const RETIRED = {
 };
 
 const main = () => document.getElementById('main');
+if (document.getElementById('main')) watchPlaceholders(document.getElementById('main'));   // hints that do not fit their field
 let globalChannels = [];
 let renderToken = 0;
 let swUpdated = false;
