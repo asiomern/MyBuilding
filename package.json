@@ -3,9 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node tests/db.test.mjs && node tests/db.stage3.test.mjs && node tests/db.stage4.test.mjs && node tests/db.v2.test.mjs && node tests/db.007.test.mjs && node tests/db.008.test.mjs && node tests/db.009.test.mjs && node tests/db.009.rollback.test.mjs && node tests/db.009.upgrade.test.mjs && node tests/db.launch.test.mjs && node tests/db.push.test.mjs && node tests/cleanup.test.mjs && node tests/frontend.test.mjs && node tests/frontend.v2.test.mjs",
+    "test": "node tests/db.test.mjs && node tests/db.stage3.test.mjs && node tests/db.stage4.test.mjs && node tests/db.v2.test.mjs && node tests/db.007.test.mjs && node tests/db.008.test.mjs && node tests/db.009.test.mjs && node tests/db.009.rollback.test.mjs && node tests/db.009.upgrade.test.mjs && node tests/db.launch.test.mjs && node tests/db.push.test.mjs && node tests/db.012.test.mjs && node tests/cleanup.test.mjs && node tests/frontend.test.mjs && node tests/frontend.v2.test.mjs",
     "serve": "npx --yes http-server -p 8080 -c-1 .",
-    "test:v2-live": "node tests/live.v2.e2e.mjs && node tests/ui.v2.e2e.mjs && node tests/auth.v2.e2e.mjs && node tests/text.v2.e2e.mjs && node tests/push.v2.e2e.mjs",
+    "test:v2-live": "node tests/live.v2.e2e.mjs && node tests/ui.v2.e2e.mjs && node tests/auth.v2.e2e.mjs && node tests/text.v2.e2e.mjs && node tests/push.v2.e2e.mjs && node tests/privacy.v2.e2e.mjs",
     "test:backup": "node tests/backup.selftest.mjs",
     "preview:build": "node tools/publish-preview.mjs",
     "serve:test": "node tools/publish-preview.mjs && npx --yes http-server .preview -p 8081 -c-1"

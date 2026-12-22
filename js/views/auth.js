@@ -1,6 +1,7 @@
 import { html, friendlyError, validate } from '../lib/format.js';
 import { icon, toast, formData } from '../ui.js';
 import * as api from '../api.js';
+import { VERSION as PRIVACY_VERSION } from './privacy-text.js';
 
 export function render(root, { query }) {
   let mode = ['signup', 'forgot'].includes(query.mode) ? query.mode : 'signin';
@@ -24,12 +25,16 @@ export function render(root, { query }) {
             <input name="email" type="email" dir="ltr" autocomplete="email" required></label>
           ${mode !== 'forgot' ? html`<label class="field"><span>סיסמה</span>
             <input name="password" type="password" dir="ltr" autocomplete="${mode === 'signup' ? 'new-password' : 'current-password'}" required minlength="6"></label>` : ''}
+          ${mode === 'signup' ? html`<label class="consent-row"><input type="checkbox" name="consent" id="consent" required aria-describedby="consentHelp">
+            <span>אני בן/בת 18 ומעלה, קראתי את <a href="#/privacy">מדיניות הפרטיות</a> ואני מסכים/ה לה</span></label>
+            <p class="consent-help" id="consentHelp">הסימון נדרש כדי לפתוח חשבון.</p>` : ''}
           <p class="form-error" role="alert"></p>
           <button class="btn primary block" type="submit">${mode === 'signup' ? 'יצירת חשבון' : mode === 'forgot' ? 'שליחת קישור' : 'כניסה'}</button>
         </form>
         ${mode === 'signin' ? html`<button class="btn ghost block" data-mode="forgot">שכחתי סיסמה</button>` : ''}
         ${mode === 'forgot' ? html`<button class="btn ghost block" data-mode="signin">חזרה לכניסה</button>` : ''}
-      </div></section>`.s;
+      </div>
+      <p class="auth-legal"><a href="#/privacy">מדיניות פרטיות</a></p></section>`.s;
     root.querySelectorAll('[data-mode]').forEach((b) => b.onclick = () => { mode = b.dataset.mode; draw(); });
     root.querySelector('#authForm').onsubmit = submit;
   };
@@ -54,11 +59,12 @@ export function render(root, { query }) {
       password: { label: 'סיסמה', required: true, min: 6, max: 72 },
     });
     if (error) { err.textContent = error; return; }
+    if (mode === 'signup' && !form.consent.checked) { err.textContent = 'כדי לפתוח חשבון צריך לסמן שקראת את מדיניות הפרטיות ושאת/ה מסכים/ה לה'; form.consent.focus(); return; }
     if (!/^\S+@\S+\.\S+$/.test(values.email)) { err.textContent = 'כתובת אימייל לא תקינה'; return; }
     btn.disabled = true; err.textContent = '';
     try {
       if (mode === 'signup') {
-        const data = await api.signUp(values.email, values.password, values.full_name);
+        const data = await api.signUp(values.email, values.password, values.full_name, PRIVACY_VERSION);
         if (!data.session) { toast('נשלח אליך מייל לאישור החשבון. לאחר האישור אפשר להתחבר.', 'success'); mode = 'signin'; draw(); }
       } else {
         await api.signIn(values.email, values.password);

@@ -10,8 +10,12 @@ export const getInviteCode = () => sb.rpc('get_invite_code', { p_building: bid()
 
 // ---------- auth / profile / membership ----------
 export const signIn = (email, password) => sb.auth.signInWithPassword({ email, password }).then(must);
-export const signUp = (email, password, full_name) =>
-  sb.auth.signUp({ email, password, options: { data: { full_name }, emailRedirectTo: location.origin + location.pathname } }).then(must);
+export const signUp = (email, password, full_name, privacy_version) =>
+  sb.auth.signUp({ email, password, options: { data: { full_name, privacy_version }, emailRedirectTo: location.origin + location.pathname } }).then(must);
+// privacy consent (migration 012): true / false; null when the server does not have it yet (never blocks anything)
+export const privacyConsent = (version) => sb.from('privacy_consents').select('policy_version').eq('policy_version', version).maybeSingle()
+  .then(({ data, error }) => (error ? null : !!data), () => null);
+export const acceptPrivacy = (version) => sb.rpc('accept_privacy_policy', { p_version: version }).then(must);
 export const signOut = () => sb.auth.signOut();
 export const requestPasswordReset = (email) =>
   sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname + '?reset=1' }).then(must);

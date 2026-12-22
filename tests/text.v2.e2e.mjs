@@ -88,7 +88,7 @@ async function signedIn(key, ua) {
 }
 const links = async (page, hash, sel) => { await page.goto(BASE + hash); await page.waitForTimeout(1200); return page.$$eval(sel, (as) => [...new Set(as.map((a) => a.getAttribute('href')))].slice(0, 2)); };
 
-const STATIC = ['#/home', '#/parking', '#/parking/mine', '#/me', '#/profile', '#/notifications', '#/notify', '#/how', '#/feedback', '#/messages',
+const STATIC = ['#/home', '#/parking', '#/parking/mine', '#/me', '#/profile', '#/notifications', '#/notify', '#/how', '#/feedback', '#/privacy', '#/messages',
   '#/s/help', '#/s/give', '#/s/news', '#/install',
   ...[0, 1, 2, 3].flatMap((s) => [`#/install?dev=ios&step=${s}`, `#/install?dev=android&step=${s}`]), '#/install?dev=desktop&step=0', '#/install?dev=desktop&step=1',
   ...[0, 1, 2, 3, 4, 5, 6].map((s) => `#/welcome?step=${s}`),
@@ -122,8 +122,8 @@ for (const [who, ua, os] of [['admin', IOS_UA, 'iPhone'], ['noa', ANDROID_UA, 'A
 {
   const ctx = await browser.newContext({ viewport: { width: 320, height: 640 }, isMobile: true, hasTouch: true, locale: 'he-IL' });
   const page = await ctx.newPage();
-  for (const w of [320, 390]) for (const hash of ['#/login', '#/login?mode=signup', '#/login?mode=forgot']) {
-    await page.setViewportSize({ width: w, height: 700 }); await page.goto(BASE + hash); await page.reload(); await page.locator('#authForm').waitFor();
+  for (const w of [320, 390]) for (const hash of ['#/login', '#/login?mode=signup', '#/login?mode=forgot', '#/privacy']) {
+    await page.setViewportSize({ width: w, height: 700 }); await page.goto(BASE + hash); await page.reload(); await page.locator(hash === '#/privacy' ? '.pv-sec' : '#authForm').first().waitFor();
     note(`${w}px`, hash, await audit(page));
   }
   await ctx.close();

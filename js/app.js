@@ -20,6 +20,7 @@ import { watchPlaceholders } from './lib/placeholder.js';
 // ~40 modules it does not need. The frozen v1 screens are never fetched unless reached.
 const V = (load) => { let m; return async () => (m ||= await load()); };
 const authView = V(() => import('./views/auth.js'));
+const privacyView = V(() => import('./views/privacy.js'));
 const onboardingView = V(() => import('./views/onboarding.js'));
 const homeView = V(() => import('./views/home.js'));
 const communityView = V(() => import('./views/community.js'));
@@ -57,6 +58,7 @@ import { notifyDevice, syncPush } from './pwa.js';
 
 const ROUTES = [
   ['/login', authView, { public: true }],
+  ['/privacy', privacyView, { public: true, open: true }],   // readable signed in or not
   ['/onboarding', onboardingView, { noBuilding: true }],
   ['/home', homeView], ['/community', communityView], ['/board', boardView],
   ['/parking', parkingView], ['/parking/new', parkingNewView], ['/parking/mine', parkingMineView],
@@ -130,6 +132,7 @@ export async function route() {
   if (RETIRED[path] && state.user) { history.replaceState(null, '', location.pathname + location.search + RETIRED[path]); return route(); }
   const r = match(path);
   if (!state.user) { if (!r?.opts.public) return go('#/login'); }
+  else if (r?.opts.open) { /* the privacy policy: open to everyone */ }
   else if (!r || r.opts.public) return go(isApproved() ? '#/home' : '#/onboarding');
   else if (!isApproved() && !r.opts.noBuilding) return go('#/onboarding');
   else if (r.opts.manager && !isManager()) return go('#/home');

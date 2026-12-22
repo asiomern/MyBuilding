@@ -25,6 +25,7 @@ export async function render(root, { isCurrent }) {
       <button id="big" role="switch" aria-checked="${big ? 'true' : 'false'}">${icon('search')}<span class="grow">טקסט גדול</span><span class="row-status ${big ? 'on' : ''}">${big ? 'פעיל' : 'כבוי'}</span></button>
       ${row('#/install', 'phone', 'הוספה למסך הבית')}
       ${row('#/feedback', 'chat', 'דיווח על בעיה')}
+      ${row('#/privacy', 'shield', 'מדיניות פרטיות')}
       ${isManager() ? row('#/admin', 'shield', 'ניהול הבניין') : ''}
       <button id="out">${icon('logout')}<span class="grow">התנתקות</span></button>
     </nav></div>`.s;

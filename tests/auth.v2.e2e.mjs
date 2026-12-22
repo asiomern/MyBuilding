@@ -60,6 +60,8 @@ const toastText = (page) => page.locator('.toast').last().textContent({ timeout:
   await page.getByRole('button', { name: 'יצירת חשבון' }).click();
   ok(/סיסמה/.test(await page.locator('.form-error').textContent()) && !sent, 'signup: short password refused before sending');
   await page.getByLabel('סיסמה').fill('a-good-pass-1'); await page.getByRole('button', { name: 'יצירת חשבון' }).click();
+  ok(/מדיניות הפרטיות/.test(await page.locator('.form-error').textContent()) && !sent, 'signup: privacy box not ticked → refused before sending');
+  await page.locator('#consent').check(); await page.getByRole('button', { name: 'יצירת חשבון' }).click();
   ok(/מייל לאישור/.test(await toastText(page)), 'signup: "check your email" message');
   ok(decodeURIComponent(new URL(sent).searchParams.get('redirect_to') || '') === BASE && body?.data?.full_name === 'דייר חדש', 'signup: confirmation links back to the app, name kept');
   ok(await page.getByRole('tab', { name: 'כניסה', selected: true }).count() === 1, 'signup: back on the sign-in tab');

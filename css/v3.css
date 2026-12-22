@@ -327,3 +327,32 @@ html { -webkit-tap-highlight-color: transparent; }   /* our own press feedback i
 @media (prefers-reduced-motion: reduce) { .ph-run { display: none; } }
 .ph-wrap.ph-static > input::placeholder { color: transparent; }
 .ph-run { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%); }
+
+/* ---------- v14: privacy policy screen, sign-up consent, one-time notice (existing V2 tokens only) ---------- */
+.pv-meta { color: var(--muted); margin: -6px 0 12px; font-size: 1rem; }
+.pv .card p, .pv .card li { font-size: 1.05rem; line-height: 1.6; margin: 0 0 10px; overflow-wrap: break-word; }
+.pv .card p:last-child, .pv .card li:last-child { margin-bottom: 0; }
+.pv .sec-title { font-size: 1.2rem; line-height: 1.35; text-wrap: balance; }
+.pv-list { padding-inline-start: 1.3em; margin: 0 0 10px; }
+.pv-list li { margin-bottom: 8px; }
+.pv-intro { background: var(--brand-soft); }
+.pv-toc ol { margin: 0; padding-inline-start: 1.6em; }
+.pv-toc li { margin: 0; }
+.pv-jump { display: block; width: 100%; min-height: 48px; padding: 8px 4px; border: 0; background: none; color: var(--brand-deep); font: inherit; font-size: 1.05rem; font-weight: 500; text-align: start; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.pv-sec { scroll-margin-top: 12px; }
+.pv-sec h2:focus { outline: none; }
+.pv-mail { text-align: end; overflow-wrap: anywhere; }
+.pv-note { color: var(--muted); text-align: center; margin: 10px 0 0; font-size: 1rem; }
+.pv-done { display: flex; gap: 8px; align-items: center; justify-content: center; font-weight: 600; font-size: 1.05rem; padding: 14px; }
+#pvAccept { margin: 8px 0 24px; }
+.consent-row { display: flex; gap: 12px; align-items: flex-start; margin: 6px 0 2px; font-size: 1rem; line-height: 1.5; cursor: pointer; }
+.consent-row input { flex: none; width: 28px; height: 28px; margin: 0; accent-color: var(--brand); cursor: pointer; }
+.consent-row a { color: var(--brand-deep); font-weight: 600; text-underline-offset: 3px; }
+.consent-help { color: var(--muted); font-size: .95rem; margin: 2px 40px 8px 0; }
+.auth-legal { text-align: center; margin: 14px 0 0; }
+.auth-legal a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 12px; color: var(--muted); font-size: 1rem; text-underline-offset: 3px; }
+.pv-notice { margin-top: 14px; padding: 16px; border-radius: 18px; background: var(--surface); box-shadow: var(--depth); }
+.pv-notice p { margin: 0 0 12px; font-size: 1.02rem; line-height: 1.5; }
+.pv-notice-btns { display: flex; flex-wrap: wrap; gap: 10px; }
+.pv-notice-btns .btn { flex: 1 1 auto; min-height: 52px; white-space: nowrap; }
+bdi { white-space: nowrap; }   /* times like 08:00 never break at the colon (all <bdi> in the app are short times/numbers) */

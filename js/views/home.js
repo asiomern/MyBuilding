@@ -24,7 +24,9 @@ export async function render(root, { isCurrent }) {
       <a class="tile give" href="#/s/give"><span class="tile-text"><span>מסירה ומכירה</span><small>חפצים שמחכים לבית חדש</small></span><span class="tile-art">${giveArt()}</span></a>
       <a class="tile news" href="#/s/news"><span class="tile-text"><span>הודעות הבניין</span><small>מהוועד ומהשכנים</small></span><span class="tile-art">${newsArt()}</span></a>
     </nav>
-    <div id="notice"></div>`.s;
+    <div id="notice"></div>
+    <div id="pvNotice"></div>`.s;
+  privacyNotice(root.querySelector('#pvNotice'), isCurrent);
 
   let offers = [], pinned = [];
   const load = async () => { [offers, pinned] = await Promise.all([api.listParking(), api.listPosts({ pinnedOnly: true, limit: 1 }).catch(() => [])]); };
@@ -87,4 +89,17 @@ export async function render(root, { isCurrent }) {
   watch('posts', f, sync, '*'); watchDeletes('posts', sync);
   onResume(() => sync());
   const tick = setInterval(() => (isCurrent() ? draw() : clearInterval(tick)), 60000);   // countdown, once a minute
+}
+
+// One-time notice about the privacy policy for residents who have not accepted it yet. Never blocks anything;
+// "אחר כך" only hides it on this phone (it does NOT count as consent). Shown below everything else on the screen.
+async function privacyNotice(box, isCurrent) {
+  const { SEEN_KEY } = await import('./privacy.js');
+  const { VERSION } = await import('./privacy-text.js');
+  try { if (localStorage.getItem(SEEN_KEY)) return; } catch { return; }
+  if ((await api.privacyConsent(VERSION)) !== false || !isCurrent()) return;    // accepted, or server not ready
+  box.innerHTML = html`<section class="pv-notice" aria-labelledby="pvNoticeT">
+    <p id="pvNoticeT"><b>פרסמנו מדיניות פרטיות</b><br>מה נשמר, מי רואה מה, ואיך מבקשים למחוק חשבון.</p>
+    <div class="pv-notice-btns"><a class="btn primary" href="#/privacy">לקריאה ואישור</a><button class="btn ghost" type="button" id="pvLater">אחר כך</button></div></section>`.s;
+  box.querySelector('#pvLater').onclick = () => { try { localStorage.setItem(SEEN_KEY, '1'); } catch { /* ignore */ } box.innerHTML = ''; };
 }
