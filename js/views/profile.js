@@ -25,7 +25,7 @@ export function render(root) {
     ${inB ? html`<div class="v2-head"><a class="back-btn" href="#/me">${arrowRight()} חזרה</a><h1>הפרטים שלי</h1></div>` : ''}
     <div class="profile-head">${avatar(name, state.user.id, 'lg')}
       <div><h2 class="ph-name">${name || 'הפרופיל שלי'}</h2>
-      <p class="muted">${state.user.email}</p>
+      <p class="muted ph-mail" dir="ltr">${state.user.email.split('@')[0]}@<wbr>${state.user.email.split('@').slice(1).join('@')}</p>
       ${inB ? html`<p><span class="chip c-teal">${ROLES[m.role]}</span> <span class="muted">${state.building.name} · דירה ${m.apartment}</span></p>` : ''}
       <p class="row gap-s wrap"><label class="btn ghost sm file-btn">${icon('image')} ${hasPic ? 'החלפת תמונה' : 'הוספת תמונה (לא חובה)'}
         <input type="file" id="avatarFile" accept="image/jpeg,image/png,image/webp" class="sr-only"></label>

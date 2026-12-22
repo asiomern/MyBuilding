@@ -303,3 +303,14 @@ html { -webkit-tap-highlight-color: transparent; }   /* our own press feedback i
 /* browse previous/next: label on one line on phones */
 .brz-nav .btn { white-space: nowrap; gap: 6px; padding: 0 8px; font-size: clamp(.92rem, 4.1vw, 1.05rem); }
 :root.big-text .brz-nav .btn { white-space: normal; }
+
+/* ---- v11: text never breaks inside a word ---- */
+/* install pictures: the app name under the icon and the "ביטול"/"הוסף" buttons stay whole words */
+.mk-app small, .mk-add, .mk-top > span { white-space: nowrap; }
+.mk-top > span, .mk-top > .hl-wrap { flex: none; }
+.mk-home { justify-items: center; overflow: visible; }
+/* committee: resident rows – when the role menu and delete button do not fit beside the name, they move below it */
+.req-list li { flex-wrap: wrap; }
+.req-list li > .grow { flex: 1 1 150px; }
+/* own e-mail: left-to-right, breaks only after the @ when it must */
+.ph-mail { overflow-wrap: normal; word-break: normal; text-align: center; }
