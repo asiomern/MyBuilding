@@ -19,7 +19,8 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 const server = createServer(async (req, res) => {
   const p = decodeURIComponent(new URL(req.url, 'http://x').pathname), f = join(SITE, p === '/' ? 'index.html' : p);
   if (!f.startsWith(SITE)) return res.writeHead(403).end();
-  try { res.writeHead(200, { 'content-type': TYPES[extname(f)] || 'application/octet-stream' }).end(await readFile(f)); } catch { res.writeHead(404).end(); }
+  let body; try { body = await readFile(f); } catch { return res.writeHead(404).end(); }
+  res.writeHead(200, { 'content-type': TYPES[extname(f)] || 'application/octet-stream' }).end(body);
 }).listen(0);
 const BASE = `http://localhost:${server.address().port}/`;
 let pass = 0, fail = 0;
@@ -97,20 +98,51 @@ try {
   await A.waitForTimeout(1600); await shot(A, '01-home'); await axe(A, 'home');
   // owner's illustrations: all load; the parking picture matches the real count (01 has a baked check: only when free)
   const ill = await A.evaluate(async () => {
-    const files = ['01-parking-available', '02-offer-parking', '03-find-parking', '04-neighbor-help', '05-give-sell', '06-building-announcements', '07-notifications', '08-calendar', '09-clock', '10-install-app'];
+    const files = ['01-parking-available', '02-offer-parking', '03-find-parking', '04-neighbor-help', '05-give-sell', '06-building-announcements', '07-notifications', '08-calendar', '09-clock', '10-install-app', '11-building-welcome', '12-success', '13-report-problem', '14-parking-neutral'];
     const okAll = (await Promise.all(files.flatMap((f) => [480, 800].map((w) => fetch(`assets/illustrations/${f}-${w}.webp`).then((r) => r.ok && r.headers.get('content-type')?.includes('webp')))))).every(Boolean);
     const vis = (sel) => { const e = document.querySelector(sel); return !!e && getComputedStyle(e).display !== 'none' && e.querySelector('img')?.naturalWidth > 0; };
+    const checkOnlyWhenFree = !!document.querySelector('.pa-yes .sc-parkFree .p-check') && !document.querySelector('.pa-no .p-check') && !!document.querySelector('.pa-no .sc-find .p-magnifier');
     const none = /אין/.test(document.querySelector('#parkCount').textContent);
     const tilesLoaded = [...document.querySelectorAll('.tile .ill img')].every((i) => i.naturalWidth > 0);
     const noFocus = [...document.querySelectorAll('.ill')].every((e) => e.getAttribute('aria-hidden') === 'true' && getComputedStyle(e.querySelector('img')).pointerEvents === 'none');
-    return { okAll, none, yes: vis('.pa-yes'), no: vis('.pa-no'), tilesLoaded, noFocus };
+    return { okAll, none, yes: vis('.pa-yes'), no: vis('.pa-no'), tilesLoaded, noFocus, checkOnlyWhenFree };
   });
-  ok(ill.okAll, 'all 10 illustrations (480 + 800) are served as WebP');
+  ok(ill.okAll, 'all 14 complete illustrations (480 + 800) are served as WebP');
+  ok(ill.checkOnlyWhenFree, 'layered parking: the ✓ part exists only in the free-now scene, the search scene has the magnifier and no ✓');
   ok(ill.none ? (ill.no && !ill.yes) : (ill.yes && !ill.no), `parking picture is truthful (${ill.none ? 'none free → search picture' : 'free now → picture with check'})`);
   ok(ill.tilesLoaded && ill.noFocus, 'service-card pictures loaded, decorative (aria-hidden, not tappable)');
   ok(await A.evaluate(() => !document.querySelector('.bell img') && /\d|9\+/.test(document.querySelector('.bell .badge')?.textContent || '0')), 'header bell is the real icon with the live count (no picture with a baked dot)');
   await A.emulateMedia({ reducedMotion: 'reduce' }); await A.goto(BASE + '#/s/give'); await A.waitForTimeout(700);
   ok(await A.evaluate(() => [...document.querySelectorAll('.ill-stage')].every((e) => getComputedStyle(e).animationName === 'none')), 'reduced motion: illustrations do not move');
+  // layered scenes (pack2): every scene builds from its parts, plays once, final pose under reduced motion, falls back on a broken part
+  const sceneBox = (opts = '') => A.evaluate(async (opts) => {
+    const { illus } = await import('./js/views/illus.js');
+    const box = document.createElement('div'); box.id = 'sceneTest'; box.style.cssText = 'position:fixed;inset:0;z-index:99;background:#fff;display:flex;flex-wrap:wrap';
+    box.innerHTML = ['parking', 'offer', 'find', 'clock', 'bell', 'news', 'success', 'install'].map((k) => `<div style="width:160px">${illus(k, opts).s}</div>`).join('');
+    document.body.append(box);
+  }, opts);
+  const sceneState = () => A.evaluate(() => [...document.querySelectorAll('#sceneTest .ill-scene')].map((e) => ({ k: [...e.classList].find((c) => c.startsWith('sc-')), ready: e.classList.contains('ready'), failed: e.classList.contains('ill-failed'),
+    parts: e.querySelectorAll('.ill-part').length, loaded: [...e.querySelectorAll('.ill-pimg')].every((i) => i.naturalWidth > 0), anim: [...e.querySelectorAll('.ill-part')].map((p) => getComputedStyle(p).animationName),
+    dot: !!e.querySelector('.p-dot, [class*=notification]'), w: e.getBoundingClientRect().width, h: e.getBoundingClientRect().height,
+    transient: [...e.querySelectorAll('.p-confetti, .sc-bell .p-waves, .sc-install .p-arrow')].map((p) => getComputedStyle(p).opacity) })));
+  await A.emulateMedia({ reducedMotion: 'no-preference' }); await sceneBox(); await A.waitForFunction(() => document.querySelectorAll('#sceneTest .ill-scene.ready').length === 8, null, { timeout: 8000 }).catch(() => {});
+  let sc = await sceneState();
+  ok(sc.length === 8 && sc.every((x) => x.ready && x.loaded && !x.failed && x.parts >= 3 && x.h > 60), `8 layered scenes load all their parts before showing (${sc.map((x) => x.k + ':' + x.parts).join(' ')})`);
+  ok(sc.every((x) => x.anim.some((a) => a !== 'none')), 'every scene moves its parts on entry (once, after loading)');
+  ok(!sc.find((x) => x.k === 'sc-bell').dot, 'decorative bell has no red dot');
+  await A.waitForTimeout(1600); sc = await sceneState();
+  ok(sc.every((x) => x.transient.every((o) => o === '0')), 'confetti, bell waves and install arrow are gone after the motion (no loops)');
+  await A.evaluate(() => document.getElementById('sceneTest').remove());
+  await A.emulateMedia({ reducedMotion: 'reduce' }); await sceneBox(); await A.waitForTimeout(900); sc = await sceneState();
+  ok(sc.every((x) => x.ready && x.anim.every((a) => a === 'none') && x.transient.every((o) => o === '0')), 'reduced motion: final still pose at once, no confetti');
+  await A.evaluate(() => document.getElementById('sceneTest').remove());
+  await A.emulateMedia({ reducedMotion: 'no-preference' });
+  await A.evaluate(async () => { const { illus } = await import('./js/views/illus.js'); const box = document.createElement('div'); box.id = 'sceneTest';
+    box.innerHTML = illus('clock').s.replace(/scenes\/clock\/minute-/g, 'scenes/clock/missing-') + illus('success').s.replace(/scenes\/success\/check-/g, 'scenes/success/missing-'); document.body.append(box); });   // a part that cannot load
+  await A.waitForTimeout(1500);
+  const fb = await A.evaluate(() => [...document.querySelectorAll('#sceneTest .ill-scene')].map((e) => e.classList.contains('ill-failed') && e.querySelector('img.ill-base')?.naturalWidth > 0 && !e.querySelector('.ill-part')));
+  ok(fb.length === 2 && fb.every(Boolean), 'a broken part → the approved complete picture replaces the whole scene (09 clock, 12 success)');
+  await A.evaluate(() => document.getElementById('sceneTest').remove());
   await A.emulateMedia({ reducedMotion: 'no-preference' }); await A.goto(BASE + '#/home'); await A.locator('#parkCount').filter({ hasText: /חנ/ }).waitFor();
 
   // ---- parking: one spot per screen ----

@@ -5,7 +5,7 @@ import { icon, toast, confirmDialog } from '../ui.js';
 import { state, me } from '../state.js';
 import * as api from '../api.js';
 import { watch, watchDeletes } from '../realtime.js';
-import { offerArt, arrowLeft, arrowRight } from './art.js';
+import { neutralParkingArt, arrowLeft, arrowRight } from './art.js';
 import { spotNum, who, when } from './parking.js';
 
 export async function render(root, { isCurrent }) {
@@ -29,7 +29,7 @@ export async function render(root, { isCurrent }) {
     const mine = live.filter((o) => o.status === 'booked' && o.requested_by === me());
     const pub = live.filter((o) => o.owner_id === me());
     root.querySelector('#list').innerHTML = (!mine.length && !pub.length
-      ? html`<div class="empty-art">${offerArt()}<p>אין לך כרגע חניות</p></div>
+      ? html`<div class="empty-art">${neutralParkingArt()}<p>אין לך כרגע חניות</p></div>
         <a class="btn big primary" href="#/parking">לחניות הפנויות ${arrowLeft()}</a>
         <a class="btn big soft" href="#/parking/new" style="margin-top:10px">יש לי חניה פנויה</a>`
       : html`

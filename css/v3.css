@@ -174,3 +174,74 @@ body:not(.signed-out):not(.wizard-mode) { padding-bottom: calc(var(--tabbar-h) +
 .brz-art .ill { width: min(220px, 60vw, calc(24vh * var(--ar))); }
 .spot-hero .ill { width: min(190px, 52%, calc(22vh * var(--ar))); }
 .empty-art .ill { width: min(200px, 56vw, calc(26vh * var(--ar))); }
+
+/* ================= layered scenes (art-src/pack2 → tools/build-scenes.mjs → js/views/scenes.js) =================
+   Base styles = the FINAL pose (what reduced motion / .still shows). Entry keyframes only describe where a part
+   comes from (fill: backwards), play once after every part has loaded (.ready), transform/opacity only. */
+.ill-scene .ill-shadow { display: none; }                               /* the layers carry their own baked shadows */
+.ill-scene:not(.ready):not(.ill-failed) .ill-stage { opacity: 0; }      /* never show a half-built picture */
+.ill-scene.ready .ill-stage { animation: sceneIn 260ms ease-out both; }
+.ill-scene .ill-part { position: absolute; inset: auto; display: block; pointer-events: none; }
+.ill-pimg { display: block; width: 100%; height: 100%; pointer-events: none; user-select: none; -webkit-user-drag: none; }
+.ill-pimg.flip { transform: scaleX(-1); }                               /* megaphone faces the building (flip only the body) */
+.ill-scene.ready .ill-part { animation: var(--pa, none) var(--pd, 640ms) var(--pe, cubic-bezier(.22,1,.36,1)) var(--pdl, 0ms) backwards; }
+@keyframes sceneIn { from { opacity: 0; } to { opacity: 1; } }
+
+/* transient parts: hidden in the final pose */
+.sc-bell .p-waves, .sc-success .p-confetti, .sc-install .p-arrow { opacity: 0; }
+
+/* A · parking: platform fixed; car + its contact shadow travel together; arrow shows the action; ✓ only when free */
+.sc-parkFree .p-car, .sc-parkFree .p-shadow { --pa: carIn; --pd: 720ms; }
+.sc-parkFree .p-arrow { --pa: arrowIn; --pd: 520ms; --pdl: 120ms; }
+.sc-parkFree .p-check { --pa: popIn; --pd: 460ms; --pdl: 600ms; --pe: cubic-bezier(.34,1.56,.64,1); }
+.sc-parkFree .p-sparkles, .sc-clock .p-sparkles, .sc-bell .p-sparkles, .sc-news .p-sparkles, .sc-install .p-sparkles { --pa: fadeIn; --pd: 500ms; --pdl: 620ms; }
+.sc-parkOut .p-car, .sc-parkOut .p-shadow { --pa: carOut; --pd: 820ms; --pdl: 120ms; --pe: cubic-bezier(.45,0,.25,1); }
+.sc-parkOut .p-arrow { --pa: arrowOut; --pd: 520ms; --pdl: 260ms; }
+.sc-find .p-magnifier { --pa: magSweep; --pd: 760ms; --pdl: 120ms; }
+.sc-find .p-car, .sc-find .p-shadow { --pa: fadeIn; --pd: 360ms; }
+@keyframes carIn { from { opacity: 0; transform: translate(16%, -9%); } 40% { opacity: 1; } }
+@keyframes carOut { from { transform: translate(var(--bx), var(--by)); } }   /* from the parked spot to the final pose */
+@keyframes arrowIn { from { opacity: 0; transform: translate(10%, -12%) scale(.85); } }
+@keyframes arrowOut { from { opacity: 0; transform: translateX(14%) scale(.85); } }
+@keyframes popIn { from { opacity: 0; transform: scale(.3); } }
+@keyframes fadeIn { from { opacity: 0; } }
+@keyframes magSweep { from { opacity: 0; transform: translate(14%, 8%) rotate(-14deg); } 45% { opacity: 1; transform: translate(-6%, -3%) rotate(6deg); } }
+
+/* B · clock: body fixed, hands turn around the same centre (decorative rest pose ≈ 10:10, like the approved picture) */
+.sc-clock .p-hour { transform: rotate(-46deg); --pa: hourIn; --pd: 800ms; }
+.sc-clock .p-minute { transform: rotate(52deg); --pa: minIn; --pd: 800ms; }
+@keyframes hourIn { from { transform: rotate(-76deg); } }
+@keyframes minIn { from { transform: rotate(-218deg); } }
+
+/* C · bell (no dot): body + clapper swing as one around the top loop, clapper a little more; waves flash once */
+.sc-bell .p-body { --pa: ring; --pd: 800ms; --pe: ease-out; }
+.sc-bell .p-clapper { --pa: ringC; --pd: 800ms; --pe: ease-out; }
+.sc-bell .p-waves { --pa: waveFlash; --pd: 700ms; --pdl: 120ms; --pe: ease-out; }
+@keyframes ring { 0% { transform: rotate(0); } 18% { transform: rotate(13deg); } 40% { transform: rotate(-10deg); } 62% { transform: rotate(6deg); } 82% { transform: rotate(-2.5deg); } 100% { transform: rotate(0); } }
+@keyframes ringC { 0% { transform: rotate(0); } 22% { transform: rotate(18deg); } 45% { transform: rotate(-14deg); } 66% { transform: rotate(8deg); } 86% { transform: rotate(-3deg); } 100% { transform: rotate(0); } }
+@keyframes waveFlash { 0% { opacity: 0; transform: scale(.88); } 35% { opacity: 1; } 100% { opacity: 0; transform: scale(1.06); } }
+
+/* D · megaphone: short "call" of the body, the waves open out, the (empty, decorative) bubble pops */
+.sc-news .p-body { --pa: megaCall; --pd: 620ms; }
+.sc-news .p-waves { --pa: waveOpen; --pd: 560ms; --pdl: 240ms; }
+.sc-news .p-bubble { --pa: popIn; --pd: 480ms; --pdl: 380ms; --pe: cubic-bezier(.34,1.56,.64,1); }
+.sc-news .p-building { --pa: fadeIn; --pd: 320ms; }
+@keyframes megaCall { 0% { opacity: 0; transform: scale(.9) rotate(4deg); } 45% { opacity: 1; transform: scale(1.04) rotate(-2deg); } }
+@keyframes waveOpen { from { opacity: 0; transform: scale(.6); } }
+
+/* E · success: the circle rises and settles, then the check, then one burst of confetti */
+.sc-success .p-badge { --pa: badgeIn; --pd: 560ms; --pe: cubic-bezier(.34,1.4,.64,1); }
+.sc-success .p-check { --pa: checkIn; --pd: 420ms; --pdl: 300ms; --pe: cubic-bezier(.34,1.56,.64,1); }
+.sc-success .p-confetti { --pa: confetti; --pd: 900ms; --pdl: 420ms; --pe: ease-out; }
+@keyframes badgeIn { from { opacity: 0; transform: translateY(14%) scale(.78); } }
+@keyframes checkIn { from { opacity: 0; transform: scale(.2) rotate(-12deg); } }
+@keyframes confetti { 0% { opacity: 0; transform: scale(.7); } 30% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; transform: scale(1.08) translateY(3%); } }
+
+/* F · install (a demonstration): phone fixed, the building icon flies in an arc into the empty slot, the arrow fades before it lands */
+.sc-install .p-icon { --pa: iconArc; --pd: 800ms; --pdl: 160ms; --pe: cubic-bezier(.45,0,.2,1); }
+.sc-install .p-arrow { --pa: arrowFlash; --pd: 620ms; --pdl: 80ms; --pe: ease-out; }
+@keyframes iconArc { 0% { transform: translate(var(--sx), var(--sy)) scale(var(--ss)); } 45% { transform: translate(calc(var(--sx) * .45), calc(var(--sy) * .2)) scale(calc(var(--ss) * 1.15)); } 100% { transform: none; } }
+@keyframes arrowFlash { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: 0; } }
+
+.still .ill-part, .ill.still .ill-part { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .ill-part, .ill-scene .ill-stage { animation: none !important; } }

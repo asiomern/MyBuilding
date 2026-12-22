@@ -1,0 +1,553 @@
+{
+  "status": "MANUAL STARTING POINTS, NOT RENDER-VALIDATED. Verify in browser against master before shipping.",
+  "canvas": [
+    2048,
+    2048
+  ],
+  "coordinate_contract": "For a square stage, width and height of each unchanged full source canvas in stage pixels = 2048*scale. Top-left = target_anchor - source_anchor*scale. Convert to stage percentages. Set transform-origin to pivot_on_source_canvas / 2048 * 100%. Animate inner or wrapper transform without overwriting placement. On cropping, subtract original crop offset from source_anchor and pivot, and recompute normalized percentages against actual cropped image dimensions. Do not apply the Gemini width table directly to padded files. For flip_x=true, mirror the image horizontally within its own full canvas before any pose/placement; the source_anchor and pivot_on_source_canvas values for that entry are expressed in the MIRRORED source coordinate system (x becomes 2048-x). Keep flip in a separate inner transform. Do not mirror the entire scene for RTL.",
+  "parking": [
+    {
+      "file": "parking-platform.webp",
+      "z": 1,
+      "scale": 1,
+      "source_anchor": [
+        0,
+        0
+      ],
+      "target_anchor": [
+        0,
+        0
+      ]
+    },
+    {
+      "file": "parking-sign.webp",
+      "z": 2,
+      "scale": 0.48,
+      "source_anchor": [
+        681,
+        162
+      ],
+      "target_anchor": [
+        1510,
+        460
+      ],
+      "pivot_on_source_canvas": [
+        1024,
+        1850
+      ]
+    },
+    {
+      "file": "parking-car-shadow.webp",
+      "z": 3,
+      "scale": 1,
+      "source_anchor": [
+        0,
+        0
+      ],
+      "target_anchor": [
+        0,
+        0
+      ],
+      "note": "Sync with car; adjust opacity and contact location. CSS gradient is a lightweight fallback."
+    },
+    {
+      "file": "parking-car.webp",
+      "z": 4,
+      "scale": 1,
+      "source_anchor": [
+        0,
+        0
+      ],
+      "target_anchor": [
+        0,
+        0
+      ],
+      "pivot_on_source_canvas": [
+        915,
+        1420
+      ],
+      "note": "Wheels are not separate; move the whole isolated car."
+    },
+    {
+      "file": "parking-arrow-in.webp",
+      "z": 5,
+      "scale": 0.35,
+      "source_anchor": [
+        437,
+        485
+      ],
+      "target_anchor": [
+        1220,
+        1400
+      ],
+      "pivot_on_source_canvas": [
+        1030,
+        1130
+      ],
+      "note": "Only on currently available scene; omit if too busy."
+    },
+    {
+      "file": "parking-arrow-out.webp",
+      "z": 5,
+      "scale": 0.3,
+      "source_anchor": [
+        276,
+        380
+      ],
+      "target_anchor": [
+        160,
+        980
+      ],
+      "pivot_on_source_canvas": [
+        1000,
+        1040
+      ],
+      "note": "Alternative arrow for offering parking; not simultaneous with arrow-in."
+    },
+    {
+      "file": "parking-checkmark.webp",
+      "z": 6,
+      "scale": 0.31,
+      "source_anchor": [
+        411,
+        409
+      ],
+      "target_anchor": [
+        1070,
+        160
+      ],
+      "pivot_on_source_canvas": [
+        1024,
+        1024
+      ],
+      "note": "Only if actual current availability > 0."
+    },
+    {
+      "file": "parking-magnifier.webp",
+      "z": 6,
+      "scale": 0.35,
+      "source_anchor": [
+        294,
+        278
+      ],
+      "target_anchor": [
+        1040,
+        250
+      ],
+      "pivot_on_source_canvas": [
+        1540,
+        1520
+      ],
+      "note": "Search/request variant only, never simultaneously with check. Contains baked sparkles."
+    },
+    {
+      "file": "parking-sparkles.webp",
+      "z": 7,
+      "scale": 1,
+      "source_anchor": [
+        0,
+        0
+      ],
+      "target_anchor": [
+        0,
+        0
+      ],
+      "note": "Optional, do not obscure UI."
+    }
+  ],
+  "clock": [
+    {
+      "file": "clock-body.webp",
+      "z": 1,
+      "scale": 1,
+      "source_anchor": [
+        0,
+        0
+      ],
+      "target_anchor": [
+        0,
+        0
+      ]
+    },
+    {
+      "file": "clock-hour-hand.webp",
+      "z": 2,
+      "scale": 0.28,
+      "source_anchor": [
+        1024,
+        1365
+      ],
+      "target_anchor": [
+        995,
+        1100
+      ],
+      "pivot_on_source_canvas": [
+        1024,
+        1365
+      ],
+      "note": "Approximate visible ring center. Strong baked shadow; limit movement or use CSS hand if visually distracting."
+    },
+    {
+      "file": "clock-minute-hand.webp",
+      "z": 3,
+      "scale": 0.56,
+      "source_anchor": [
+        1024,
+        1024
+      ],
+      "target_anchor": [
+        995,
+        1100
+      ],
+      "pivot_on_source_canvas": [
+        1024,
+        1024
+      ],
+      "note": "Green hand tip extends ~376 canvas pixels above pivot; orange extends ~268."
+    },
+    {
+      "file": "clock-center-cap.webp",
+      "z": 4,
+      "scale": 0.22,
+      "source_anchor": [
+        1024,
+        1024
+      ],
+      "target_anchor": [
+        995,
+        1100
+      ],
+      "pivot_on_source_canvas": [
+        1024,
+        1024
+      ],
+      "note": "Adjust to cover both joints."
+    },
+    {
+      "file": "clock-sparkles.webp",
+      "z": 5,
+      "scale": 1,
+      "source_anchor": [
+        0,
+        0
+      ],
+      "target_anchor": [
+        0,
+        0
+      ]
+    }
+  ],
+  "bell": [
+    {
+      "file": "bell-clapper.webp",
+      "z": 1,
+      "scale": 0.38,
+      "source_anchor": [
+        1024,
+        515
+      ],
+      "target_anchor": [
+        910,
+        1410
+      ],
+      "pivot_on_source_canvas": [
+        1120,
+        550
+      ],
+      "note": "Behind bell body, only lower part visible; group rig with bell body."
+    },
+    {
+      "file": "bell-body.webp",
+      "z": 2,
+      "scale": 1,
+      "source_anchor": [
+        0,
+        0
+      ],
+      "target_anchor": [
+        0,
+        0
+      ],
+      "pivot_on_source_canvas": [
+        1170,
+        490
+      ],
+      "note": "Group body + clapper and badge for swing around upper loop; avoid independent badge drift."
+    },
+    {
+      "file": "bell-sound-waves.webp",
+      "z": 3,
+      "scale": 1,
+      "source_anchor": [
+        0,
+        0
+      ],
+      "target_anchor": [
+        0,
+        0
+      ],
+      "pivot_on_source_canvas": [
+        1024,
+        1024
+      ],
+      "note": "Brief pulse once, not an unread count."
+    },
+    {
+      "file": "bell-notification-dot.webp",
+      "z": 4,
+      "scale": 0.46,
+      "source_anchor": [
+        1024,
+        1024
+      ],
+      "target_anchor": [
+        1420,
+        690
+      ],
+      "pivot_on_source_canvas": [
+        1024,
+        1024
+      ],
+      "note": "Real unread count > 0 only. Separate layer, not a replacement for true accessible header button or count."
+    },
+    {
+      "file": "bell-sparkles.webp",
+      "z": 5,
+      "scale": 1,
+      "source_anchor": [
+        0,
+        0
+      ],
+      "target_anchor": [
+        0,
+        0
+      ]
+    }
+  ],
+  "announcements": [
+    {
+      "file": "megaphone-building.webp",
+      "z": 1,
+      "scale": 0.43,
+      "source_anchor": [
+        256,
+        321
+      ],
+      "target_anchor": [
+        1180,
+        1120
+      ],
+      "pivot_on_source_canvas": [
+        1024,
+        1700
+      ]
+    },
+    {
+      "file": "megaphone-body.webp",
+      "z": 2,
+      "scale": 0.82,
+      "source_anchor": [
+        411,
+        452
+      ],
+      "target_anchor": [
+        130,
+        590
+      ],
+      "pivot_on_source_canvas": [
+        940,
+        1490
+      ],
+      "flip_x": true,
+      "note": "Source faces left; mirror body only to face right toward waves. Pivot in mirrored coordinates."
+    },
+    {
+      "file": "megaphone-message-bubble.webp",
+      "z": 3,
+      "scale": 0.44,
+      "source_anchor": [
+        253,
+        348
+      ],
+      "target_anchor": [
+        1155,
+        330
+      ],
+      "pivot_on_source_canvas": [
+        360,
+        1650
+      ],
+      "note": "Blank bubble behind sound waves; not a real message or text."
+    },
+    {
+      "file": "megaphone-sound-waves.webp",
+      "z": 4,
+      "scale": 0.3,
+      "source_anchor": [
+        1147,
+        410
+      ],
+      "target_anchor": [
+        1355,
+        390
+      ],
+      "pivot_on_source_canvas": [
+        1147,
+        1024
+      ],
+      "note": "Waves above bubble so they are visible; move outward and fade once."
+    },
+    {
+      "file": "megaphone-sparkles.webp",
+      "z": 5,
+      "scale": 1,
+      "source_anchor": [
+        0,
+        0
+      ],
+      "target_anchor": [
+        0,
+        0
+      ],
+      "pivot_on_source_canvas": [
+        1024,
+        1024
+      ],
+      "note": "Optional. Reduce opacity if distracting."
+    }
+  ],
+  "success": [
+    {
+      "file": "success-badge.webp",
+      "z": 1,
+      "scale": 1,
+      "source_anchor": [
+        1024,
+        1024
+      ],
+      "target_anchor": [
+        1024,
+        1024
+      ],
+      "pivot_on_source_canvas": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "file": "success-checkmark.webp",
+      "z": 2,
+      "scale": 0.54,
+      "source_anchor": [
+        1024,
+        1024
+      ],
+      "target_anchor": [
+        1024,
+        1024
+      ],
+      "pivot_on_source_canvas": [
+        880,
+        1230
+      ],
+      "note": "Center over badge. Add subtle CSS contact shadow if useful."
+    },
+    {
+      "file": "success-confetti.webp",
+      "z": 3,
+      "scale": 1,
+      "source_anchor": [
+        0,
+        0
+      ],
+      "target_anchor": [
+        0,
+        0
+      ],
+      "pivot_on_source_canvas": [
+        1024,
+        1024
+      ],
+      "note": "Brief burst and fade only after actual confirmed success."
+    }
+  ],
+  "installation": [
+    {
+      "file": "install-phone-body.webp",
+      "z": 1,
+      "scale": 1,
+      "source_anchor": [
+        0,
+        0
+      ],
+      "target_anchor": [
+        0,
+        0
+      ],
+      "pivot_on_source_canvas": [
+        1024,
+        1024
+      ],
+      "note": "Static stage; reserve existing empty slot in fifth row, third column."
+    },
+    {
+      "file": "install-app-icon.webp",
+      "z": 2,
+      "scale": 0.105,
+      "source_anchor": [
+        1024,
+        1024
+      ],
+      "target_anchor": [
+        1252,
+        1236
+      ],
+      "pivot_on_source_canvas": [
+        1024,
+        1024
+      ],
+      "start_target_anchor": [
+        1580,
+        405
+      ],
+      "start_scale": 0.32,
+      "note": "Final icon fits the existing blank home-screen grid slot. Starting icon floats above right. For demo only; do not imply installed before actual confirmation."
+    },
+    {
+      "file": "install-arrow.webp",
+      "z": 3,
+      "scale": 0.32,
+      "source_anchor": [
+        385,
+        1600
+      ],
+      "target_anchor": [
+        1220,
+        1145
+      ],
+      "pivot_on_source_canvas": [
+        1536,
+        1536
+      ],
+      "note": "Arrow points down-left toward empty slot; fade before tile settles; optional while guiding."
+    },
+    {
+      "file": "install-sparkles.webp",
+      "z": 4,
+      "scale": 1,
+      "source_anchor": [
+        0,
+        0
+      ],
+      "target_anchor": [
+        0,
+        0
+      ],
+      "pivot_on_source_canvas": [
+        1024,
+        1024
+      ],
+      "note": "Optional brief decorative sparkle."
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-// Builds web-ready copies of the owner's illustrations (assets/illustrations/original, untouched bytes):
+// Builds web-ready copies of the owner's illustrations (art-src/pack1, untouched bytes; kept out of the site):
 // trims the empty transparent margin (keeping soft shadows and glow), and writes 480 / 800 px wide WebP
 // with alpha, high-quality resampling. Output: assets/illustrations/<name>-480.webp, -800.webp + sizes.json.
 // Uses the local Edge browser's canvas (no extra npm packages). Re-run after replacing an original.
@@ -8,7 +8,7 @@ import { join, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const SRC = join(ROOT, 'assets/illustrations/original'), OUT = join(ROOT, 'assets/illustrations');
+const SRC = join(ROOT, 'art-src/pack1'), OUT = join(ROOT, 'assets/illustrations');
 const files = readdirSync(SRC).filter((f) => f.endsWith('.webp')).sort();
 const browser = await chromium.launch({ channel: 'msedge' });
 const page = await browser.newPage();

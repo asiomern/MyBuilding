@@ -5,7 +5,7 @@ import { html, friendlyError } from '../lib/format.js';
 import { hhmm, ddmm, dayName, durationText, at, nextQuarter, pad, timeValueText, MAX_AHEAD_MS } from '../lib/time.js';
 import { icon } from '../ui.js';
 import * as api from '../api.js';
-import { offerArt, calendarArt, clockArt, arrowLeft, arrowRight } from './art.js';
+import { offerArt, successArt, calendarArt, clockArt, arrowLeft, arrowRight } from './art.js';
 import { go } from '../app.js';
 
 const KEY = 'v2.parkingDraft';
@@ -175,7 +175,7 @@ export async function render(root, { query }) {
   }
 
   function success(s, e) {
-    root.innerHTML = html`<section class="done wiz-enter">${offerArt()}
+    root.innerHTML = html`<section class="done wiz-enter">${successArt()}
       <h1 tabindex="-1">החניה שלך פורסמה בהצלחה!</h1>
       <p><b>${d.spot}</b> · ${dayName(s)}, ${hhmm(s)} עד ${hhmm(e)}</p>
       <p class="muted">השכנים כבר רואים אותה ויכולים לתפוס אותה.</p>

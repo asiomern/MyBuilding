@@ -1,0 +1,888 @@
+{
+  "pack": "MyBuilding V2 supplement: groups A-F",
+  "complete_count": 4,
+  "layer_count": 31,
+  "source_canvas": [
+    2048,
+    2048
+  ],
+  "bounds_convention": "[left,top,right,bottom], right and bottom exclusive, alpha >=32; faint halos outside these measured bounds may be intentional; this is not a recommended hard crop",
+  "assets": [
+    {
+      "path": "complete/11-building-welcome.webp",
+      "category": "complete",
+      "source_name": "Gemini_Generated_Image_ec1e7c0f1677484e.webp",
+      "format": "WebP",
+      "width": 2048,
+      "height": 2048,
+      "alpha": true,
+      "visible_bounds_alpha_ge_32": [
+        174,
+        163,
+        1803,
+        1921
+      ],
+      "bytes": 468040,
+      "sha256": "34235b990231896e8e0359b1819bb2e207a58afdc59427028b5fb860cb852dab",
+      "transparent_pixels_pct": 49.453,
+      "faint_alpha_1_to_31_pct": 8.459,
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "path": "complete/12-success.webp",
+      "category": "complete",
+      "source_name": "Gemini_Generated_Image_ec1e7c0f1677484e1.webp",
+      "format": "WebP",
+      "width": 2048,
+      "height": 2048,
+      "alpha": true,
+      "visible_bounds_alpha_ge_32": [
+        199,
+        240,
+        1849,
+        1824
+      ],
+      "bytes": 387836,
+      "sha256": "fad01774e101fd404f884e129e5fff7d7d5baceeacdc4c49d0435612efd31aaa",
+      "transparent_pixels_pct": 52.916,
+      "faint_alpha_1_to_31_pct": 11.578,
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "path": "complete/13-report-problem.webp",
+      "category": "complete",
+      "source_name": "Gemini_Generated_Image_ec1e7c0f1677484e 2.webp",
+      "format": "WebP",
+      "width": 2048,
+      "height": 2048,
+      "alpha": true,
+      "visible_bounds_alpha_ge_32": [
+        261,
+        261,
+        1784,
+        1856
+      ],
+      "bytes": 346590,
+      "sha256": "7603e229325028bc0c68e0990456ffb99c6a76829fc570b509368a9af97848f3",
+      "transparent_pixels_pct": 51.902,
+      "faint_alpha_1_to_31_pct": 9.191,
+      "corner_alpha": [
+        0,
+        3,
+        2,
+        2
+      ]
+    },
+    {
+      "path": "complete/14-parking-neutral.webp",
+      "category": "complete",
+      "source_name": "Gemini_Generated_Image_ec1e7c0f1677484e3.webp",
+      "format": "WebP",
+      "width": 2048,
+      "height": 2048,
+      "alpha": true,
+      "visible_bounds_alpha_ge_32": [
+        147,
+        463,
+        1899,
+        1875
+      ],
+      "bytes": 66642,
+      "sha256": "8cb97e102a4f478cef8d800b0c64e46d20ec05a17b29d609202707fb067edbe9",
+      "transparent_pixels_pct": 73.37,
+      "faint_alpha_1_to_31_pct": 0.147,
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "path": "layers/parking/parking-platform.webp",
+      "category": "A-parking",
+      "source_name": "Gemini_Generated_Image_5d7352181345936a.webp",
+      "format": "WebP",
+      "width": 2048,
+      "height": 2048,
+      "alpha": true,
+      "visible_bounds_alpha_ge_32": [
+        147,
+        994,
+        1899,
+        1875
+      ],
+      "bytes": 48276,
+      "sha256": "6b879e37d7eecf1b3361e7e5cb6dddc00f31e0dd5c5bd15ca9a2fec4eb3432f7",
+      "transparent_pixels_pct": 76.643,
+      "faint_alpha_1_to_31_pct": 0.103,
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "path": "layers/parking/parking-sign.webp",
+      "category": "A-parking",
+      "source_name": "Gemini_Generated_Image_5d7352181345936a (1).webp",
+      "format": "WebP",
+      "width": 2048,
+      "height": 2048,
+      "alpha": true,
+      "visible_bounds_alpha_ge_32": [
+        681,
+        162,
+        1365,
+        1903
+      ],
+      "bytes": 75246,
+      "sha256": "a64653209ffef661263fd61ba1cc1af45c83da83263ac5b2c124aaaa86ed9254",
+      "transparent_pixels_pct": 83.694,
+      "faint_alpha_1_to_31_pct": 0.849,
+      "corner_alpha": [
+        2,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "path": "layers/parking/parking-car-shadow.webp",
+      "category": "A-parking",
+      "source_name": "Gemini_Generated_Image_5d7352181345936a (2).webp",
+      "format": "WebP",
+      "width": 2048,
+      "height": 2048,
+      "alpha": true,
+      "visible_bounds_alpha_ge_32": [
+        392,
+        1149,
+        1433,
+        1544
+      ],
+      "bytes": 186346,
+      "sha256": "da0542ce70ec0cc14002c2e7773eaaf3c51281d1e0a44485f23964805e2a5182",
+      "transparent_pixels_pct": 87.814,
+      "faint_alpha_1_to_31_pct": 5.84,
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "path": "layers/parking/parking-car.webp",
+      "category": "A-parking",
+      "source_name": "Gemini_Generated_Image_5d7352181345936a (3).webp",
+      "format": "WebP",
+      "width": 2048,
+      "height": 2048,
+      "alpha": true,
+      "visible_bounds_alpha_ge_32": [
+        374,
+        601,
+        1455,
+        1490
+      ],
+      "bytes": 90124,
+      "sha256": "1433055f617ee61b67d457fbf2efe06cdbe5b3282f24b2719ed72302b2d42ae3",
+      "transparent_pixels_pct": 84.196,
+      "faint_alpha_1_to_31_pct": 0.328,
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "path": "layers/parking/parking-arrow-in.webp",
+      "category": "A-parking",
+      "source_name": "Gemini_Generated_Image_5d7352181345936a (4).webp",
+      "format": "WebP",
+      "width": 2048,
+      "height": 2048,
+      "alpha": true,
+      "visible_bounds_alpha_ge_32": [
+        437,
+        485,
+        1621,
+        1774
+      ],
+      "bytes": 155706,
+      "sha256": "50cf5c4213f7a4e4a569e0a1c324a20c17a87392bd8790ed6ec82bd53474ff23",
+      "transparent_pixels_pct": 83.611,
+      "faint_alpha_1_to_31_pct": 2.549,
+      "corner_alpha": [
+        2,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "path": "layers/parking/parking-arrow-out.webp",
+      "category": "A-parking",
+      "source_name": "Gemini_Generated_Image_5d7352181345936a (5).webp",
+      "format": "WebP",
+      "width": 2048,
+      "height": 2048,
+      "alpha": true,
+      "visible_bounds_alpha_ge_32": [
+        276,
+        380,
+        1759,
+        1696
+      ],
+      "bytes": 421746,
+      "sha256": "291a541c67607f88132bd226bcd1f6b0e93413d1e9a18266a11f344cd1a87fb3",
+      "transparent_pixels_pct": 63.271,
+      "faint_alpha_1_to_31_pct": 15.508,
+      "corner_alpha": [
+        1,
+        0,
+        2,
+        4
+      ]
+    },
+    {
+      "path": "layers/parking/parking-checkmark.webp",
+      "category": "A-parking",
+      "source_name": "Gemini_Generated_Image_5d7352181345936a (6).webp",
+      "format": "WebP",
+      "width": 2048,
+      "height": 2048,
+      "alpha": true,
+      "visible_bounds_alpha_ge_32": [
+        411,
+        409,
+        1637,
+        1643
+      ],
+      "bytes": 56546,
+      "sha256": "7fd3bc48aa320adfb07e8763ac45da149c1fe85061840e9390b4f81942acec1c",
+      "transparent_pixels_pct": 71.507,
+      "faint_alpha_1_to_31_pct": 0.173,
+      "corner_alpha": [
+        1,
+        0,
+        0,
+        3
+      ]
+    },
+    {
+      "path": "layers/parking/parking-magnifier.webp",
+      "category": "A-parking",
+      "source_name": "Gemini_Generated_Image_5d7352181345936a (7).webp",
+      "format": "WebP",
+      "width": 2048,
+      "height": 2048,
+      "alpha": true,
+      "visible_bounds_alpha_ge_32": [
+        294,
+        278,
+        1767,
+        1800
+      ],
+      "bytes": 89438,
+      "sha256": "e88fd59cd88f3c6d5d644bf4d5661621eba4ccc71e9875f8fcab46a468c97574",
+      "transparent_pixels_pct": 74.345,
+      "faint_alpha_1_to_31_pct": 0.21,
+      "corner_alpha": [
+        0,
+        1,
+        2,
+        6
+      ]
+    },
+    {
+      "path": "layers/parking/parking-sparkles.webp",
+      "category": "A-parking",
+      "source_name": "Gemini_Generated_Image_5d7352181345936a (8).webp",
+      "format": "WebP",
+      "width": 2048,
+      "height": 2048,
+      "alpha": true,
+      "visible_bounds_alpha_ge_32": [
+        205,
+        378,
+        1756,
+        1602
+      ],
+      "bytes": 112998,
+      "sha256": "86b510e04cee41555a9216ed67e183d6e6d912c3f3e636412acab42e950cae81",
+      "transparent_pixels_pct": 96.309,
+      "faint_alpha_1_to_31_pct": 2.192,
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "path": "layers/clock/clock-body.webp",
+      "category": "B-clock",
+      "source_name": "Gemini_Generated_Image_2f34cbafd33c6edb.webp",
+      "format": "WebP",
+      "width": 2048,
+      "height": 2048,
+      "alpha": true,
+      "visible_bounds_alpha_ge_32": [
+        304,
+        200,
+        1766,
+        1895
+      ],
+      "bytes": 257062,
+      "sha256": "a681765fc325fa779b61fdd542388d0900cdd870fcc0d1026ef2ff8b03c986af",
+      "transparent_pixels_pct": 50.996,
+      "faint_alpha_1_to_31_pct": 5.428,
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "path": "layers/clock/clock-hour-hand.webp",
+      "category": "B-clock",
+      "source_name": "Gemini_Generated_Image_2f34cbafd33c6edb (1).webp",
+      "format": "WebP",
+      "width": 2048,
+      "height": 2048,
+      "alpha": true,
+      "visible_bounds_alpha_ge_32": [
+        787,
+        410,
+        1313,
+        1662
+      ],
+      "bytes": 249868,
+      "sha256": "d5d0415ef12fe30bb3b1c3c41fb459669ba34baa2d86f84b6d54355eb7dc7706",
+      "transparent_pixels_pct": 84.283,
+      "faint_alpha_1_to_31_pct": 6.174,
+      "corner_alpha": [
+        0,
+        0,
+        2,
+        0
+      ]
+    },
+    {
+      "path": "layers/clock/clock-minute-hand.webp",
+      "category": "B-clock",
+      "source_name": "Gemini_Generated_Image_2f34cbafd33c6edb (2).webp",
+      "format": "WebP",
+      "width": 2048,
+      "height": 2048,
+      "alpha": true,
+      "visible_bounds_alpha_ge_32": [
+        928,
+        353,
+        1121,
+        1122
+      ],
+      "bytes": 21514,
+      "sha256": "556e25880340d2a8895c27244b00ea7e0157db96c86f0b6e705b1871c9a4d6a1",
+      "transparent_pixels_pct": 97.939,
+      "faint_alpha_1_to_31_pct": 0.082,
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "path": "layers/clock/clock-center-cap.webp",
+      "category": "B-clock",
+      "source_name": "Gemini_Generated_Image_2f34cbafd33c6edb (3).webp",
+      "format": "WebP",
+      "width": 2048,
+      "height": 2048,
+      "alpha": true,
+      "visible_bounds_alpha_ge_32": [
+        650,
+        650,
+        1398,
+        1398
+      ],
+      "bytes": 37830,
+      "sha256": "7ad19045bb9acc1be11fade4acddb0ec2cfd482fb9f36904cdb264e8d8ae77f9",
+      "transparent_pixels_pct": 89.389,
+      "faint_alpha_1_to_31_pct": 0.139,
+      "corner_alpha": [
+        2,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "path": "layers/clock/clock-sparkles.webp",
+      "category": "B-clock",
+      "source_name": "Gemini_Generated_Image_2f34cbafd33c6edb (4).webp",
+      "format": "WebP",
+      "width": 2048,
+      "height": 2048,
+      "alpha": true,
+      "visible_bounds_alpha_ge_32": [
+        238,
+        340,
+        1827,
+        1770
+      ],
+      "bytes": 90664,
+      "sha256": "879d21da47ef0121c019bac57be922e2adce546b7efd5f8d43df4024720d5dd2",
+      "transparent_pixels_pct": 96.469,
+      "faint_alpha_1_to_31_pct": 2.137,
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "path": "layers/bell/bell-clapper.webp",
+      "category": "C-bell",
+      "source_name": "Gemini_Generated_Image_2f34cbafd33c6edb(1).webp",
+      "format": "WebP",
+      "width": 2048,
+      "height": 2048,
+      "alpha": true,
+      "visible_bounds_alpha_ge_32": [
+        579,
+        515,
+        1465,
+        1554
+      ],
+      "bytes": 38936,
+      "sha256": "f883b1fb5bbaafa1bfa7410d95fa8da2a71a18cf9b26abf70b49beef686df0d8",
+      "transparent_pixels_pct": 84.327,
+      "faint_alpha_1_to_31_pct": 0.121,
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "path": "layers/bell/bell-body.webp",
+      "category": "C-bell",
+      "source_name": "Gemini_Generated_Image_2f34cbafd33c6edb (1)(1).webp",
+      "format": "WebP",
+      "width": 2048,
+      "height": 2048,
+      "alpha": true,
+      "visible_bounds_alpha_ge_32": [
+        334,
+        360,
+        1513,
+        1655
+      ],
+      "bytes": 61456,
+      "sha256": "02d7eebbd3d8a02160e8675d50ae26fb094221c0fe0833284ff123cfc4a70cdb",
+      "transparent_pixels_pct": 76.291,
+      "faint_alpha_1_to_31_pct": 0.213,
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "path": "layers/bell/bell-notification-dot.webp",
+      "category": "C-bell",
+      "source_name": "Gemini_Generated_Image_2f34cbafd33c6edb (2)(1).webp",
+      "format": "WebP",
+      "width": 2048,
+      "height": 2048,
+      "alpha": true,
+      "visible_bounds_alpha_ge_32": [
+        658,
+        657,
+        1390,
+        1390
+      ],
+      "bytes": 41788,
+      "sha256": "846f8c902bbefd0f6d9ce69c81a9c8422eebd779b4acd797e15133903ac221c2",
+      "transparent_pixels_pct": 89.746,
+      "faint_alpha_1_to_31_pct": 0.216,
+      "corner_alpha": [
+        1,
+        0,
+        4,
+        4
+      ]
+    },
+    {
+      "path": "layers/bell/bell-sound-waves.webp",
+      "category": "C-bell",
+      "source_name": "Gemini_Generated_Image_2f34cbafd33c6edb (3)(1).webp",
+      "format": "WebP",
+      "width": 2048,
+      "height": 2048,
+      "alpha": true,
+      "visible_bounds_alpha_ge_32": [
+        362,
+        616,
+        1723,
+        1318
+      ],
+      "bytes": 37160,
+      "sha256": "ec969417cf368116a244138a4e97e53212c076529e45f6a86c7bb4620c117dcc",
+      "transparent_pixels_pct": 98.631,
+      "faint_alpha_1_to_31_pct": 0.12,
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "path": "layers/bell/bell-sparkles.webp",
+      "category": "C-bell",
+      "source_name": "Gemini_Generated_Image_2f34cbafd33c6edb (4)(1).webp",
+      "format": "WebP",
+      "width": 2048,
+      "height": 2048,
+      "alpha": true,
+      "visible_bounds_alpha_ge_32": [
+        276,
+        371,
+        1774,
+        1449
+      ],
+      "bytes": 58966,
+      "sha256": "0f9d61c89d4ec7d11b0a9b0d71f8a8025583ce2a134dfe3547f7d6412b007b46",
+      "transparent_pixels_pct": 98.041,
+      "faint_alpha_1_to_31_pct": 1.211,
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "path": "layers/announcements/megaphone-building.webp",
+      "category": "D-announcements",
+      "source_name": "Gemini_Generated_Image_84e9e23470929833.webp",
+      "format": "WebP",
+      "width": 2048,
+      "height": 2048,
+      "alpha": true,
+      "visible_bounds_alpha_ge_32": [
+        256,
+        321,
+        1792,
+        1868
+      ],
+      "bytes": 186906,
+      "sha256": "0c3e38bb443a5a33ea434b38d4cd1851a7745187e5b81e8b5ab29c4587266046",
+      "transparent_pixels_pct": 58.912,
+      "faint_alpha_1_to_31_pct": 1.107,
+      "corner_alpha": [
+        0,
+        2,
+        0,
+        0
+      ]
+    },
+    {
+      "path": "layers/announcements/megaphone-body.webp",
+      "category": "D-announcements",
+      "source_name": "Gemini_Generated_Image_84e9e23470929833 (1).webp",
+      "format": "WebP",
+      "width": 2048,
+      "height": 2048,
+      "alpha": true,
+      "visible_bounds_alpha_ge_32": [
+        438,
+        452,
+        1637,
+        1747
+      ],
+      "bytes": 101066,
+      "sha256": "b20850b62dcc5af857cf30db79d75a109b8416a3ce2744fcfb2bc2a0bb7bd9f4",
+      "transparent_pixels_pct": 80.098,
+      "faint_alpha_1_to_31_pct": 0.514,
+      "corner_alpha": [
+        3,
+        2,
+        3,
+        6
+      ]
+    },
+    {
+      "path": "layers/announcements/megaphone-sound-waves.webp",
+      "category": "D-announcements",
+      "source_name": "Gemini_Generated_Image_84e9e23470929833 (2).webp",
+      "format": "WebP",
+      "width": 2048,
+      "height": 2048,
+      "alpha": true,
+      "visible_bounds_alpha_ge_32": [
+        1147,
+        410,
+        1854,
+        1653
+      ],
+      "bytes": 487194,
+      "sha256": "44106b5be9b19127e90e45ec854f2f55e180a4bc0002dd6c928a00ffb1ab794d",
+      "transparent_pixels_pct": 77.051,
+      "faint_alpha_1_to_31_pct": 8.641,
+      "corner_alpha": [
+        2,
+        2,
+        0,
+        4
+      ]
+    },
+    {
+      "path": "layers/announcements/megaphone-message-bubble.webp",
+      "category": "D-announcements",
+      "source_name": "Gemini_Generated_Image_84e9e23470929833 (3).webp",
+      "format": "WebP",
+      "width": 2048,
+      "height": 2048,
+      "alpha": true,
+      "visible_bounds_alpha_ge_32": [
+        253,
+        348,
+        1795,
+        1740
+      ],
+      "bytes": 128272,
+      "sha256": "69ede22828cdd9a226df5c5add2c4af7ffb49c84936d3b17390e6f8ec30fdff9",
+      "transparent_pixels_pct": 59.444,
+      "faint_alpha_1_to_31_pct": 1.407,
+      "corner_alpha": [
+        0,
+        0,
+        2,
+        0
+      ]
+    },
+    {
+      "path": "layers/announcements/megaphone-sparkles.webp",
+      "category": "D-announcements",
+      "source_name": "Gemini_Generated_Image_84e9e23470929833 (4).webp",
+      "format": "WebP",
+      "width": 2048,
+      "height": 2048,
+      "alpha": true,
+      "visible_bounds_alpha_ge_32": [
+        197,
+        291,
+        1797,
+        1783
+      ],
+      "bytes": 115140,
+      "sha256": "5c9840a3a298a9cb21a19e1ac57b543afda771d18842a3373211fca5567ff956",
+      "transparent_pixels_pct": 98.003,
+      "faint_alpha_1_to_31_pct": 1.504,
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        3
+      ]
+    },
+    {
+      "path": "layers/success/success-badge.webp",
+      "category": "E-success",
+      "source_name": "Gemini_Generated_Image_84e9e23470929833(1).webp",
+      "format": "WebP",
+      "width": 2048,
+      "height": 2048,
+      "alpha": true,
+      "visible_bounds_alpha_ge_32": [
+        389,
+        390,
+        1658,
+        1658
+      ],
+      "bytes": 106066,
+      "sha256": "5b94d799004037fef00d359836abf7179438d8bbbbc7ebcbf712cc5a22db0529",
+      "transparent_pixels_pct": 69.197,
+      "faint_alpha_1_to_31_pct": 0.666,
+      "corner_alpha": [
+        0,
+        0,
+        2,
+        6
+      ]
+    },
+    {
+      "path": "layers/success/success-checkmark.webp",
+      "category": "E-success",
+      "source_name": "Gemini_Generated_Image_84e9e23470929833 (1)(1).webp",
+      "format": "WebP",
+      "width": 2048,
+      "height": 2048,
+      "alpha": true,
+      "visible_bounds_alpha_ge_32": [
+        306,
+        474,
+        1742,
+        1583
+      ],
+      "bytes": 79412,
+      "sha256": "b65ac6cb08b755ac4daecaa27a314a6504d82979a54fcf7611d350d7aca0c347",
+      "transparent_pixels_pct": 83.678,
+      "faint_alpha_1_to_31_pct": 0.503,
+      "corner_alpha": [
+        0,
+        2,
+        0,
+        0
+      ]
+    },
+    {
+      "path": "layers/success/success-confetti.webp",
+      "category": "E-success",
+      "source_name": "Gemini_Generated_Image_84e9e23470929833 (2)(1).webp",
+      "format": "WebP",
+      "width": 2048,
+      "height": 2048,
+      "alpha": true,
+      "visible_bounds_alpha_ge_32": [
+        199,
+        240,
+        1848,
+        1825
+      ],
+      "bytes": 338482,
+      "sha256": "574a985a7fdf991f20e213fce5d7c384960580e499753f6fec09024f60027e05",
+      "transparent_pixels_pct": 85.85,
+      "faint_alpha_1_to_31_pct": 9.131,
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        7
+      ]
+    },
+    {
+      "path": "layers/installation/install-phone-body.webp",
+      "category": "F-installation",
+      "source_name": "Gemini_Generated_Image_8192e971c9416e29.webp",
+      "format": "WebP",
+      "width": 2048,
+      "height": 2048,
+      "alpha": true,
+      "visible_bounds_alpha_ge_32": [
+        282,
+        303,
+        1763,
+        1868
+      ],
+      "bytes": 112856,
+      "sha256": "4607e3886d8a4943ba14019eef72d95c2b0484f81a8972ef46f1510f1e65bdbe",
+      "transparent_pixels_pct": 68.02,
+      "faint_alpha_1_to_31_pct": 0.39,
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        5
+      ]
+    },
+    {
+      "path": "layers/installation/install-app-icon.webp",
+      "category": "F-installation",
+      "source_name": "Gemini_Generated_Image_8192e971c9416e29 (1).webp",
+      "format": "WebP",
+      "width": 2048,
+      "height": 2048,
+      "alpha": true,
+      "visible_bounds_alpha_ge_32": [
+        303,
+        317,
+        1749,
+        1740
+      ],
+      "bytes": 179060,
+      "sha256": "1d126bb32abdd313af757ed546b89bac9a36d330dd10595fdcd1e413c7812b75",
+      "transparent_pixels_pct": 58.618,
+      "faint_alpha_1_to_31_pct": 1.882,
+      "corner_alpha": [
+        0,
+        0,
+        2,
+        3
+      ]
+    },
+    {
+      "path": "layers/installation/install-arrow.webp",
+      "category": "F-installation",
+      "source_name": "Gemini_Generated_Image_8192e971c9416e29 (2).webp",
+      "format": "WebP",
+      "width": 2048,
+      "height": 2048,
+      "alpha": true,
+      "visible_bounds_alpha_ge_32": [
+        340,
+        406,
+        1800,
+        1648
+      ],
+      "bytes": 334500,
+      "sha256": "6dee7906d6f23e0d606a51a9d8b7b32defea851437c026447614172bc1bd642e",
+      "transparent_pixels_pct": 77.929,
+      "faint_alpha_1_to_31_pct": 3.173,
+      "corner_alpha": [
+        0,
+        0,
+        2,
+        3
+      ]
+    },
+    {
+      "path": "layers/installation/install-sparkles.webp",
+      "category": "F-installation",
+      "source_name": "Gemini_Generated_Image_8192e971c9416e29 (3).webp",
+      "format": "WebP",
+      "width": 2048,
+      "height": 2048,
+      "alpha": true,
+      "visible_bounds_alpha_ge_32": [
+        321,
+        220,
+        1719,
+        1620
+      ],
+      "bytes": 135954,
+      "sha256": "3ab860cb320b117dd5ab0c9e16fdc708c047cb06913b759d018da426bbd9c48e",
+      "transparent_pixels_pct": 97.121,
+      "faint_alpha_1_to_31_pct": 1.804,
+      "corner_alpha": [
+        0,
+        0,
+        0,
+        3
+      ]
+    }
+  ],
+  "notes": "All 35 files are original delivered WebP bytes, renamed only. The original ten complete illustrations (01–10) are already integrated and are not duplicated here. Some original layers have faint nonzero alpha beyond content, including corners; inspect light/dark compositing and clean runtime copies only if needed."
+}
