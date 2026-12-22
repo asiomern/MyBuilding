@@ -5,6 +5,7 @@ import { state, me, memberName, memberApt } from '../state.js';
 import * as api from '../api.js';
 import { watch } from '../realtime.js';
 import { refreshUnreadMessages } from '../app.js';
+import { arrowRight } from './art.js';
 
 export async function render(root, { params, isCurrent }) {
   const other = params.uid;
@@ -20,8 +21,7 @@ export async function render(root, { params, isCurrent }) {
       const list = [...threads].sort((a, b) => new Date(b[1].created_at) - new Date(a[1].created_at));
       const neighbours = [...state.members.values()].filter((m) => m.status === 'approved' && m.user_id !== me())
         .sort((a, b) => String(a.apartment).localeCompare(String(b.apartment), 'he', { numeric: true }));
-      root.innerHTML = html`<section class="page"><a class="back" href="#/community">${icon('back')} קהילה</a>
-        <h1 class="page-title">${icon('mail')} הודעות פרטיות</h1>
+      root.innerHTML = html`<section class="page"><div class="v2-head"><a class="back-btn" href="#/me">${arrowRight()} חזרה</a><h1>הודעות פרטיות</h1></div>
         <label class="field"><span>שליחת הודעה חדשה אל…</span>
           <select id="newTo"><option value="">בחירת שכן/ה</option>${neighbours.map((n) => html`<option value="${n.user_id}">${n.display_name} · דירה ${n.apartment}</option>`)}</select></label>
         ${list.length ? html`<ul class="notif-list">${list.map(([o, m]) => html`<li><a class="notif ${unread(o) ? 'unread' : ''}" href="#/messages/${o}">
@@ -40,7 +40,7 @@ export async function render(root, { params, isCurrent }) {
   if (!state.members.has(other) || other === me()) { root.innerHTML = empty('mail', 'השכן/ה לא נמצא/ה בבניין').s; return; }
   const thread = () => msgs.filter((m) => (m.sender_id === other && m.recipient_id === me()) || (m.sender_id === me() && m.recipient_id === other));
   root.innerHTML = html`<section class="page chat">
-    <a class="back" href="#/messages">${icon('back')} כל ההודעות</a>
+    <div class="v2-head"><a class="back-btn" href="#/messages">${arrowRight()} כל ההודעות</a></div>
     <div class="chat-head">${avatar(memberName(other), other)}<div><h1>${memberName(other)}</h1><p class="muted small">${memberApt(other) ? `דירה ${memberApt(other)}` : ''}</p></div></div>
     <ol class="bubbles" id="bubbles" aria-live="polite"></ol>
     <form class="comment-form chat-form" id="chatForm" novalidate>

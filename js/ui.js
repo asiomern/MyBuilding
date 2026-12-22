@@ -70,9 +70,18 @@ const hue = (s) => [...(s || '')].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 
 // profile picture if the neighbour uploaded one (optional), otherwise coloured initials
 export const avatar = (name, uid, size = '') => {
   const url = state.avatars?.get(uid);
-  return url ? html`<span class="avatar ${size} has-img" aria-hidden="true"><img src="${url}" alt=""></span>`
-    : html`<span class="avatar ${size}" style="--h:${hue(uid)}" aria-hidden="true">${initials(name)}</span>`;
+  return url ? html`<span class="avatar ${size} has-img" data-uid="${uid}" aria-hidden="true"><img src="${url}" alt=""></span>`
+    : html`<span class="avatar ${size}" data-uid="${uid}" style="--h:${hue(uid)}" aria-hidden="true">${initials(name)}</span>`;
 };
+/** Profile pictures arrive after the first screen (signed URLs): initials first, then the picture in place. */
+export function fillAvatars(root = document) {
+  for (const el of root.querySelectorAll('.avatar[data-uid]:not(.has-img)')) {
+    const url = state.avatars?.get(el.dataset.uid);
+    if (!url) continue;
+    const img = new Image(); img.alt = ''; img.src = url;
+    img.onload = () => { el.textContent = ''; el.append(img); el.classList.add('has-img'); };
+  }
+}
 
 /** Placeholder for images; call hydrateImages(root) after render to fill signed URLs. */
 export const gallery = (paths, cls = '') => paths?.length

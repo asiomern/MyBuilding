@@ -11,13 +11,13 @@ export async function render(root, { params, isCurrent }) {
   root.innerHTML = loading().s;
   let issue = await api.getIssue(params.id);
   if (!isCurrent()) return;
-  if (!issue) { root.innerHTML = html`<div class="card empty"><p>התקלה לא נמצאה.</p><a class="btn" href="#/issues">לרשימת התקלות</a></div>`.s; return; }
+  if (!issue) { root.innerHTML = html`<div class="card empty"><p>התקלה לא נמצאה.</p><a class="btn" href="#/notifications">להתראות</a></div>`.s; return; }
 
   const draw = () => {
     const keep = root.querySelector('#comments');
     const steps = Object.keys(ISSUE_STATUS), cur = steps.indexOf(issue.status);
     root.innerHTML = html`<article class="narrow">
-      <a class="back" href="#/issues">${icon('back')} לכל התקלות</a>
+      <a class="back" href="#/notifications">${icon('back')} חזרה</a>
       <div class="card post-full">
         <div class="row between">${issueStatusChip(issue.status)}
           <div class="row gap-s">
@@ -44,7 +44,7 @@ export async function render(root, { params, isCurrent }) {
     });
     root.querySelector('#delBtn')?.addEventListener('click', async () => {
       if (!(await confirmDialog('למחוק את הדיווח?', 'מחיקה', true))) return;
-      try { await api.deleteIssue(issue.id); await api.removeImages(issue.image_paths).catch(() => {}); go('#/issues'); }
+      try { await api.deleteIssue(issue.id); await api.removeImages(issue.image_paths).catch(() => {}); go('#/notifications'); }
       catch (e) { toast(friendlyError(e), 'error'); }
     });
   };
@@ -53,5 +53,5 @@ export async function render(root, { params, isCurrent }) {
   watch('issues', `id=eq.${issue.id}`, (p) => { if (p.eventType === 'UPDATE') { issue = p.new; draw(); } }, '*',
     async () => { const fresh = await api.getIssue(issue.id).catch(() => null); if (fresh && isCurrent()) { issue = fresh; draw(); } });
   await mountComments(root.querySelector('#comments'), 'issue_id', issue.id);
-  watchDeletes('issues', (p) => { if (p.old?.id === issue.id) { toast('הדיווח נמחק'); go('#/issues'); } });
+  watchDeletes('issues', (p) => { if (p.old?.id === issue.id) { toast('הדיווח נמחק'); go('#/notifications'); } });
 }

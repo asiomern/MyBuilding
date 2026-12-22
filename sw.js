@@ -1,20 +1,39 @@
-// Service worker: caches the app shell only (network-first). Shared data is never cached –
-// it is always fetched live from Supabase, so residents never see stale community data.
-const CACHE = 'mybuilding-shell-v8';
-const SHELL = ['./', 'index.html', 'css/styles.css', 'assets/icon.svg', 'assets/icon-192.png', 'assets/icon-512.png', 'manifest.webmanifest'];
-self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL))); self.skipWaiting(); });
+// Service worker: the app's own files are cached PER VERSION (cache-first: no network round trip at start).
+// A new release changes CACHE → the browser installs the new worker, which fetches everything fresh, takes over
+// and deletes the old cache; the page switches to it at its next navigation (js/app.js), never mixing versions.
+// Shared data (Supabase, another origin) is never cached – residents never see stale parking or community data.
+const CACHE = 'mybuilding-shell-v9';
+// what the first screen needs; everything else of ours is cached the first time it is used
+const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'css/styles.css', 'css/v2.css', 'css/v3.css',
+  'js/vendor/supabase-2.121.0.umd.js', 'js/app.js', 'js/config.js', 'js/supabase.js', 'js/state.js', 'js/api.js', 'js/realtime.js',
+  'js/ui.js', 'js/pwa.js', 'js/lib/format.js', 'js/lib/time.js', 'js/views/welcome.js', 'js/views/home.js', 'js/views/art.js',
+  'js/views/illus.js', 'js/views/scenes.js', 'js/views/wizard.js', 'assets/fonts/rubik-hebrew.woff2', 'assets/fonts/rubik-latin.woff2', 'assets/icon.svg', 'assets/icon-192.png',
+  'assets/illustrations/11-building-welcome-480.webp'];
+self.addEventListener('install', (e) => {
+  // cache: 'reload' → straight from the server, never an older copy from the HTTP cache
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })))));
+  self.skipWaiting();
+});
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))));
-  self.clients.claim();
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
-  if (e.request.method !== 'GET' || url.origin !== location.origin) return; // Supabase / CDN → network
-  // no-cache = always revalidate with the server, so a new version is never hidden by the HTTP cache
-  e.respondWith(fetch(e.request, { cache: 'no-cache' }).then((r) => {
-    if (r.ok) { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); }
-    return r;
-  }).catch(() => caches.match(e.request).then((r) => r || caches.match('index.html'))));
+  if (e.request.method !== 'GET' || url.origin !== location.origin) return; // Supabase / other origins → network, untouched
+  if (url.pathname.endsWith('/sw.js')) return;
+  // opening the app (any #/screen, any ?query) = the cached index.html of this version
+  const req = e.request.mode === 'navigate' ? new Request(new URL('index.html', self.registration.scope).href) : e.request;
+  e.respondWith(caches.open(CACHE).then(async (c) => {
+    const hit = await c.match(req, { ignoreSearch: e.request.mode === 'navigate' });
+    if (hit) return hit;
+    try {
+      const r = await fetch(req, { cache: 'no-cache' });
+      if (r.ok && r.type === 'basic') c.put(req, r.clone());
+      return r;
+    } catch (err) {
+      return (e.request.mode === 'navigate' && (await c.match('index.html'))) || Response.error();   // offline: the app still opens
+    }
+  }));
 });
 // tapping a notification opens (or focuses) the app on the relevant screen
 self.addEventListener('notificationclick', (e) => {

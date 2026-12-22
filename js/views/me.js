@@ -13,7 +13,7 @@ export async function render(root, { isCurrent }) {
   const row = (href, ic, label, extra = '') => html`<a href="${href}">${icon(ic)}<span class="grow">${label}</span>${extra}${chevLeft()}</a>`;
   root.innerHTML = html`<div id="meP">
     <div class="v2-head me-head">${avatar(m.display_name, state.user.id, 'lg')}<div><h1>${m.display_name}</h1>
-      <p class="me-sub">${state.building.name} · <span class="nw">דירה ${m.apartment}</span></p></div></div>
+      <p class="me-sub">${state.building.name}</p><p class="me-sub nw">דירה ${m.apartment}</p></div></div>
     <nav class="menu" aria-label="האזור שלי">
       ${row('#/profile', 'user', 'הפרטים שלי')}
       ${row('#/parking/mine', 'car', 'החניות שלי')}

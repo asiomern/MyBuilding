@@ -5,7 +5,7 @@ import { icon } from '../ui.js';
 import { state, me, memberName } from '../state.js';
 import * as api from '../api.js';
 import { watch, watchDeletes } from '../realtime.js';
-import { parkingArt, findArt, helpArt, giveArt, newsArt, buildingArt, avatarArt, arrowLeft, chevLeft } from './art.js';
+import { parkingArt, findArt, neutralParkingArt, helpArt, giveArt, newsArt, buildingArt, avatarArt, arrowLeft } from './art.js';
 
 const firstName = (n) => (n || '').trim().split(/\s+/)[0] || '';
 const seen = (k) => { const s = sessionStorage.getItem('v2.seen.' + k); sessionStorage.setItem('v2.seen.' + k, '1'); return !!s; };
@@ -15,21 +15,37 @@ export async function render(root, { isCurrent }) {
   root.innerHTML = html`
     <section class="v2-hello"><div class="hello-row"><a class="avatar-link" href="#/me" aria-label="החשבון שלי">${avatarArt()}</a><span class="hello-bld ${still}">${buildingArt()}</span></div><h1>${greeting()}, ${firstName(state.membership.display_name)}</h1><p class="v2-bld">${state.building.name}</p></section>
     <section class="park-card none loading ${still}" aria-labelledby="parkCount">
-      <div class="park-top"><p class="park-count" id="parkCount" aria-live="polite">&nbsp;</p><span class="park-art"><span class="pa-yes">${parkingArt()}</span><span class="pa-no">${findArt()}</span></span></div>
-      <div id="parkActions"></div>
+      <div class="park-top"><p class="park-count" id="parkCount" aria-live="polite"><span class="skel skel-num"></span><span class="skel skel-line"></span><span class="sr-only">בודקים אילו חניות פנויות…</span></p><span class="park-art"><span class="pa-wait">${neutralParkingArt('still')}</span></span></div>
+      <div id="parkActions"><span class="skel skel-btn"></span><span class="skel skel-btn"></span></div>
       <div id="parkMine"></div>
     </section>
     <nav class="tiles ${still}" aria-label="שירותים בבניין">
-      <a class="tile help" href="#/s/help"><span class="tile-text"><span>עזרה בין שכנים</span><small>מבקשים ומשאילים</small><span class="tile-go">${chevLeft()}</span></span><span class="tile-art">${helpArt()}</span></a>
-      <a class="tile give" href="#/s/give"><span class="tile-text"><span>מסירה ומכירה</span><small>חפצים שמחכים לבית חדש</small><span class="tile-go">${chevLeft()}</span></span><span class="tile-art">${giveArt()}</span></a>
-      <a class="tile news" href="#/s/news"><span class="tile-text"><span>הודעות הבניין</span><small>מהוועד ומהשכנים</small><span class="tile-go">${chevLeft()}</span></span><span class="tile-art">${newsArt()}</span></a>
+      <a class="tile help" href="#/s/help"><span class="tile-text"><span>עזרה בין שכנים</span><small>מבקשים ומשאילים</small></span><span class="tile-art">${helpArt()}</span></a>
+      <a class="tile give" href="#/s/give"><span class="tile-text"><span>מסירה ומכירה</span><small>חפצים שמחכים לבית חדש</small></span><span class="tile-art">${giveArt()}</span></a>
+      <a class="tile news" href="#/s/news"><span class="tile-text"><span>הודעות הבניין</span><small>מהוועד ומהשכנים</small></span><span class="tile-art">${newsArt()}</span></a>
     </nav>
     <div id="notice"></div>`.s;
 
   let offers = [], pinned = [];
   const load = async () => { [offers, pinned] = await Promise.all([api.listParking(), api.listPosts({ pinnedOnly: true, limit: 1 }).catch(() => [])]); };
-  await load();
+  const loadParking = async () => { offers = await api.listParking(); };
+  // the parking count is never guessed or shown from an old copy: until the server answers, the card says it
+  // is checking (skeleton, neutral picture, no actions); if it fails, it says so and offers to try again.
+  const failed = () => {
+    const card = root.querySelector('.park-card');
+    card.classList.remove('loading'); card.classList.add('failed');
+    root.querySelector('#parkCount').innerHTML = html`לא הצלחנו לבדוק את החניות<br><small>בדקו את החיבור לאינטרנט ונסו שוב</small>`.s;
+    root.querySelector('#parkActions').innerHTML = html`<button class="btn big white" id="parkRetry" type="button">לנסות שוב</button>`.s;
+    root.querySelector('#parkRetry').onclick = async () => {
+      card.classList.remove('failed'); card.classList.add('loading');
+      root.querySelector('#parkActions').innerHTML = html`<span class="skel skel-btn"></span><span class="skel skel-btn"></span>`.s;
+      try { await load(); if (isCurrent()) draw(); } catch { if (isCurrent()) failed(); }
+    };
+  };
+  let firstOk = true;
+  try { await load(); } catch (e) { console.error(e); firstOk = false; }
   if (!isCurrent()) return;
+  if (!firstOk) failed();   // draw() below still gets defined → "try again" and live changes can recover
 
   const draw = () => {
     const now = new Date();
@@ -40,8 +56,12 @@ export async function render(root, { isCurrent }) {
     root.querySelector('#parkCount').innerHTML = (n === 0
       ? html`אין כרגע חניות פנויות${freeLater.length ? html`<br><small>${freeLater.length === 1 ? 'חניה אחת תתפנה בהמשך' : `${freeLater.length} חניות יתפנו בהמשך`}</small>` : ''}`
       : n === 1 ? html`<b>1</b> חניה פנויה עכשיו` : html`<b>${n}</b> חניות פנויות עכשיו`).s;
+    // only the picture that matches the real answer is fetched (the other one only if the answer changes)
+    const pa = root.querySelector('.park-art'), want = n === 0 ? 'pa-no' : 'pa-yes';
+    if (pa && !pa.querySelector('.' + want)) pa.insertAdjacentHTML('beforeend', html`<span class="${want}">${n === 0 ? findArt() : parkingArt()}</span>`.s);
     root.querySelector('.park-card').classList.toggle('none', n === 0);
-    root.querySelector('.park-card').classList.remove('loading');
+    root.querySelector('.park-card').classList.remove('loading', 'failed');
+    if (performance.now() - (window.__routeAt || 0) > 1200) root.querySelector('.park-art')?.classList.add('still');   // the answer came late: no entrance after the screen is in use
     setTimeout(() => root.querySelector('.park-art')?.classList.add('still'), 1600);   // later switches 01↔03 do not replay the entrance
     const anyFree = n + freeLater.length > 0;
     root.querySelector('#parkActions').innerHTML = html`
@@ -58,12 +78,12 @@ export async function render(root, { isCurrent }) {
     const p = pinned[0];
     root.querySelector('#notice').innerHTML = (p ? html`<a class="notice-line" href="#/s/news?id=${p.id}">${icon('megaphone')}<span>${p.title}</span></a>` : html``).s;
   };
-  draw();
+  if (firstOk) draw();
 
   let busy = false;
-  const sync = async () => { if (busy) return; busy = true; try { await load(); if (isCurrent()) draw(); } finally { busy = false; } };
+  const sync = async (only) => { if (busy) return; busy = true; try { await (only === 'parking' ? loadParking() : load()); if (isCurrent()) draw(); } catch { /* keep the last real answer; the next change retries */ } finally { busy = false; } };
   const f = `building_id=eq.${state.building.id}`;
-  watch('parking_offers', f, sync, '*', sync); watchDeletes('parking_offers', sync);
+  watch('parking_offers', f, () => sync(), '*', () => sync('parking')); watchDeletes('parking_offers', () => sync());   // on subscribe: only re-check parking (closes the gap, no duplicate posts request)
   watch('posts', f, sync, '*'); watchDeletes('posts', sync);
   const tick = setInterval(() => (isCurrent() ? draw() : clearInterval(tick)), 60000);   // countdown, once a minute
 }

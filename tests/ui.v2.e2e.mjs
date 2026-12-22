@@ -17,7 +17,8 @@ await mkdir(SHOTS, { recursive: true });
 const acc = JSON.parse(readFileSync(join(ROOT, 'secrets/test-accounts.json'), 'utf8'));
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.webp': 'image/webp' };
 const server = createServer(async (req, res) => {
-  const p = decodeURIComponent(new URL(req.url, 'http://x').pathname), f = join(SITE, p === '/' ? 'index.html' : p);
+  const u = new URL(req.url, 'http://x'), p = decodeURIComponent(u.pathname), f = join(SITE, p === '/' ? 'index.html' : p);
+  if (u.searchParams.get('delay')) await new Promise((res) => setTimeout(res, +u.searchParams.get('delay')));   // tests: a slow file
   if (!f.startsWith(SITE)) return res.writeHead(403).end();
   let body; try { body = await readFile(f); } catch { return res.writeHead(404).end(); }
   res.writeHead(200, { 'content-type': TYPES[extname(f)] || 'application/octet-stream' }).end(body);
@@ -89,9 +90,12 @@ try {
   ok(!(await A.locator('#topbar a[href="#/home"], .top-title:visible').count()), 'header has no clickable title');
   const bell = await A.locator('.bell').boundingBox(), h1 = await A.locator('.v2-hello h1').boundingBox();
   ok(bell && h1 && (bell.x + bell.width <= h1.x + 2 || bell.x >= h1.x + h1.width - 2 || bell.y >= h1.y + h1.height), 'bell does not cover the greeting');
-  await A.evaluate(() => scrollTo(0, 400)); await A.waitForTimeout(200);
+  await A.evaluate(() => scrollTo(0, 400)); await A.waitForTimeout(350);
+  ok(await A.evaluate(() => { const b = document.querySelector('.bell').getBoundingClientRect(); return b.bottom <= 0 || getComputedStyle(document.getElementById('topbar')).opacity === '0'; }), 'bell steps aside while scrolling down (does not cover text or pictures)');
+  await A.evaluate(() => scrollTo(0, Math.max(0, scrollY - 150))); await A.waitForTimeout(350);
   const bell2 = await A.locator('.bell').boundingBox();
-  ok(Math.abs(bell2.y - bell.y) < 2 && bell2.y >= 0, 'bell stays fixed and fully visible while scrolling');
+  ok(Math.abs(bell2.y - bell.y) < 2 && bell2.y >= 0, 'bell comes back, fixed and fully visible, on scroll up');
+  await A.evaluate(() => scrollTo(0, 0)); await A.waitForTimeout(300);
   await A.evaluate(() => scrollTo(0, 0));
   const font = await A.evaluate(() => getComputedStyle(document.body).fontFamily);
   ok(font.includes('Rubik'), `Rubik font (${font.split(',')[0]})`);
@@ -101,14 +105,15 @@ try {
     const files = ['01-parking-available', '02-offer-parking', '03-find-parking', '04-neighbor-help', '05-give-sell', '06-building-announcements', '07-notifications', '08-calendar', '09-clock', '10-install-app', '11-building-welcome', '12-success', '13-report-problem', '14-parking-neutral'];
     const okAll = (await Promise.all(files.flatMap((f) => [480, 800].map((w) => fetch(`assets/illustrations/${f}-${w}.webp`).then((r) => r.ok && r.headers.get('content-type')?.includes('webp')))))).every(Boolean);
     const vis = (sel) => { const e = document.querySelector(sel); return !!e && getComputedStyle(e).display !== 'none' && e.querySelector('img')?.naturalWidth > 0; };
-    const checkOnlyWhenFree = !!document.querySelector('.pa-yes .sc-parkFree .p-check') && !document.querySelector('.pa-no .p-check') && !!document.querySelector('.pa-no .sc-find .p-magnifier');
+    const noneNow = /אין/.test(document.querySelector('#parkCount').textContent);
+    const checkOnlyWhenFree = (noneNow ? !!document.querySelector('.pa-no .sc-find .p-magnifier') && !document.querySelector('.pa-yes') : !!document.querySelector('.pa-yes .sc-parkFree .p-check') && !document.querySelector('.pa-no')) && !document.querySelector('.pa-no .p-check');   // only the truthful picture is even fetched
     const none = /אין/.test(document.querySelector('#parkCount').textContent);
     const tilesLoaded = [...document.querySelectorAll('.tile .ill img')].every((i) => i.naturalWidth > 0);
     const noFocus = [...document.querySelectorAll('.ill')].every((e) => e.getAttribute('aria-hidden') === 'true' && getComputedStyle(e.querySelector('img')).pointerEvents === 'none');
     return { okAll, none, yes: vis('.pa-yes'), no: vis('.pa-no'), tilesLoaded, noFocus, checkOnlyWhenFree };
   });
   ok(ill.okAll, 'all 14 complete illustrations (480 + 800) are served as WebP');
-  ok(ill.checkOnlyWhenFree, 'layered parking: the ✓ part exists only in the free-now scene, the search scene has the magnifier and no ✓');
+  ok(ill.checkOnlyWhenFree, 'layered parking: only the truthful picture is fetched – ✓ only in the free-now scene, the search scene has the magnifier and no ✓');
   ok(ill.none ? (ill.no && !ill.yes) : (ill.yes && !ill.no), `parking picture is truthful (${ill.none ? 'none free → search picture' : 'free now → picture with check'})`);
   ok(ill.tilesLoaded && ill.noFocus, 'service-card pictures loaded, decorative (aria-hidden, not tappable)');
   ok(await A.evaluate(() => !document.querySelector('.bell img') && /\d|9\+/.test(document.querySelector('.bell .badge')?.textContent || '0')), 'header bell is the real icon with the live count (no picture with a baked dot)');
@@ -117,18 +122,19 @@ try {
   // layered scenes (pack2): every scene builds from its parts, plays once, final pose under reduced motion, falls back on a broken part
   const sceneBox = (opts = '') => A.evaluate(async (opts) => {
     const { illus } = await import('./js/views/illus.js');
+    window.__routeAt = performance.now();   // as if the screen just opened
     const box = document.createElement('div'); box.id = 'sceneTest'; box.style.cssText = 'position:fixed;inset:0;z-index:99;background:#fff;display:flex;flex-wrap:wrap';
     box.innerHTML = ['parking', 'offer', 'find', 'clock', 'bell', 'news', 'success', 'install'].map((k) => `<div style="width:160px">${illus(k, opts).s}</div>`).join('');
     document.body.append(box);
   }, opts);
   const sceneState = () => A.evaluate(() => [...document.querySelectorAll('#sceneTest .ill-scene')].map((e) => ({ k: [...e.classList].find((c) => c.startsWith('sc-')), ready: e.classList.contains('ready'), failed: e.classList.contains('ill-failed'),
     parts: e.querySelectorAll('.ill-part').length, loaded: [...e.querySelectorAll('.ill-pimg')].every((i) => i.naturalWidth > 0), anim: [...e.querySelectorAll('.ill-part')].map((p) => getComputedStyle(p).animationName),
-    dot: !!e.querySelector('.p-dot, [class*=notification]'), w: e.getBoundingClientRect().width, h: e.getBoundingClientRect().height,
+    dot: !!e.querySelector('.p-dot, [class*=notification]'), layers: e.classList.contains('mode-layers'), w: e.getBoundingClientRect().width, h: e.getBoundingClientRect().height,
     transient: [...e.querySelectorAll('.p-confetti, .sc-bell .p-waves, .sc-install .p-arrow')].map((p) => getComputedStyle(p).opacity) })));
   await A.emulateMedia({ reducedMotion: 'no-preference' }); await sceneBox(); await A.waitForFunction(() => document.querySelectorAll('#sceneTest .ill-scene.ready').length === 8, null, { timeout: 8000 }).catch(() => {});
   let sc = await sceneState();
-  ok(sc.length === 8 && sc.every((x) => x.ready && x.loaded && !x.failed && x.parts >= 3 && x.h > 60), `8 layered scenes load all their parts before showing (${sc.map((x) => x.k + ':' + x.parts).join(' ')})`);
-  ok(sc.every((x) => x.anim.some((a) => a !== 'none')), 'every scene moves its parts on entry (once, after loading)');
+  ok(sc.length === 8 && sc.every((x) => x.ready && x.loaded && x.parts >= 3 && x.h > 60), `8 layered scenes: all parts ready → the layered picture (${sc.map((x) => x.k + ':' + x.parts).join(' ')})`);
+  ok(sc.every((x) => x.layers && x.anim.some((a) => a !== 'none')), 'every scene moves its parts on entry (once, after loading)');
   ok(!sc.find((x) => x.k === 'sc-bell').dot, 'decorative bell has no red dot');
   await A.waitForTimeout(1600); sc = await sceneState();
   ok(sc.every((x) => x.transient.every((o) => o === '0')), 'confetti, bell waves and install arrow are gone after the motion (no loops)');
@@ -140,7 +146,8 @@ try {
   await A.evaluate(async () => { const { illus } = await import('./js/views/illus.js'); const box = document.createElement('div'); box.id = 'sceneTest';
     box.innerHTML = illus('clock').s.replace(/scenes\/clock\/minute-/g, 'scenes/clock/missing-') + illus('success').s.replace(/scenes\/success\/check-/g, 'scenes/success/missing-'); document.body.append(box); });   // a part that cannot load
   await A.waitForTimeout(1500);
-  const fb = await A.evaluate(() => [...document.querySelectorAll('#sceneTest .ill-scene')].map((e) => e.classList.contains('ill-failed') && e.querySelector('img.ill-base')?.naturalWidth > 0 && !e.querySelector('.ill-part')));
+  const fb = await A.evaluate(() => [...document.querySelectorAll('#sceneTest .ill-scene')].map((e) => e.classList.contains('mode-flat')
+    && e.querySelector('img.ill-flat')?.naturalWidth > 0 && getComputedStyle(e.querySelector('.ill-flat')).opacity === '1' && getComputedStyle(e.querySelector('.ill-layers')).visibility === 'hidden'));
   ok(fb.length === 2 && fb.every(Boolean), 'a broken part → the approved complete picture replaces the whole scene (09 clock, 12 success)');
   await A.evaluate(() => document.getElementById('sceneTest').remove());
   await A.emulateMedia({ reducedMotion: 'no-preference' }); await A.goto(BASE + '#/home'); await A.locator('#parkCount').filter({ hasText: /חנ/ }).waitFor();
@@ -288,11 +295,93 @@ try {
   await A.goto(BASE + '#/feedback'); await A.locator('.pick').first().waitFor();
   ok((await A.locator('.pick').first().boundingBox()).width > 250, 'report screen: choices are full width (no vertical letters)');
 
+  // ---- v9: start screen, instant structure, truthful loading, errors, retired screens, touch, comfort ----
+  await A.setViewportSize({ width: 414, height: 896 });
+  await A.route('**/rest/v1/**', async (r) => { await new Promise((res) => setTimeout(res, 1200)); r.continue().catch(() => {}); });   // slow server → the start screen stays long enough to photograph
+  await A.goto(BASE + '?loader=' + Date.now() + '#/home', { waitUntil: 'domcontentloaded' }); await A.waitForTimeout(500); await shot(A, '00-start-screen');
+  await A.unroute('**/rest/v1/**'); await A.locator('.park-card').waitFor({ timeout: 15000 });
+  await A.emulateMedia({ colorScheme: 'light' });
+  await A.goto(BASE + '?fresh=' + Date.now() + '#/home');
+  ok(await A.evaluate(() => { const b = document.getElementById('boot'); if (!b) return true; const r = b.querySelector('.bx').getBoundingClientRect(); return Math.abs((r.left + r.right) / 2 - innerWidth / 2) < 3; }), 'start screen content is centred');
+  await A.locator('.park-card').waitFor(); await A.waitForFunction(() => !document.getElementById('boot'), null, { timeout: 8000 }).catch(() => {});
+  ok(!(await A.locator('#boot').count()), 'start screen leaves as soon as the first screen is drawn');
+  ok(await A.evaluate(() => ['html', '.tile', '.btn', '.tab', 'body'].every((sel) => { const e = document.querySelector(sel); return !e || getComputedStyle(e).touchAction === 'manipulation'; })), 'double-tap zoom off (touch-action: manipulation on page, cards, buttons, tabs)');
+  ok(await A.evaluate(() => !/user-scalable=no|maximum-scale=1/.test(document.querySelector('meta[name=viewport]').content)), 'pinch-zoom still allowed (viewport not locked)');
+  await A.locator('.v2-hello h1').tap(); await A.locator('.v2-hello h1').tap();
+  ok(await A.evaluate(() => (window.visualViewport?.scale || 1) === 1), 'two quick taps do not zoom the page');
+  ok(await A.evaluate(() => [...document.querySelectorAll('.tile')].every((t) => t.tagName === 'A' && t.getAttribute('href') && !t.querySelector('.tile-go, .go-chev') && t.textContent.trim().length > 4)), 'home cards: whole card is the link, no arrow circle, readable name');
+  // the parking count is never shown before the server answers
+  await A.route('**/rest/v1/parking_offers*', async (r) => { await new Promise((res) => setTimeout(res, 1800)); r.continue().catch(() => {}); });
+  await A.goto(BASE + '?slow=' + Date.now() + '#/home'); await A.locator('.park-card').waitFor(); await A.waitForTimeout(400);
+  const wait = await A.evaluate(() => ({ loading: document.querySelector('.park-card').classList.contains('loading'), digits: /\d/.test(document.querySelector('#parkCount').textContent),
+    actions: document.querySelectorAll('#parkActions a, #parkActions button').length, skel: document.querySelectorAll('.park-card .skel').length, tiles: document.querySelectorAll('.tile').length,
+    title: !!document.querySelector('.v2-hello h1')?.textContent.trim(), neutral: !!document.querySelector('.pa-wait .ill-neutral') }));
+  ok(wait.loading && !wait.digits && !wait.actions && wait.skel >= 3 && wait.neutral, 'while checking parking: skeleton + neutral picture, no number, no actions (nothing guessed)');
+  ok(wait.tiles === 3 && wait.title, 'the rest of the home screen is there at once (greeting, service cards)');
+  await A.locator('#parkCount').filter({ hasText: /\d|אין/ }).waitFor({ timeout: 10000 });
+  ok(await A.locator('#parkActions a').count() > 0, 'the real answer arrives → count and actions');
+  await A.unroute('**/rest/v1/parking_offers*');
+  // a failed request → a clear message and "try again"
+  await A.route('**/rest/v1/parking_offers*', (r) => r.abort());
+  await A.goto(BASE + '?fail=' + Date.now() + '#/home'); await A.locator('#parkRetry').waitFor({ timeout: 10000 }).catch(() => {});
+  ok(await A.evaluate(() => document.querySelector('.park-card').classList.contains('failed') && /לא הצלחנו/.test(document.querySelector('#parkCount').textContent) && !/\d/.test(document.querySelector('#parkCount').textContent)), 'parking request fails → clear message, no number');
+  await A.unroute('**/rest/v1/parking_offers*');
+  await A.locator('#parkRetry').click(); await A.locator('#parkCount').filter({ hasText: /\d|אין/ }).waitFor({ timeout: 10000 }).catch(() => {});
+  ok(await A.evaluate(() => !document.querySelector('.park-card').classList.contains('failed') && document.querySelectorAll('#parkActions a').length > 0), '"try again" loads the real answer');
+  // pictures: late animation layers → the approved still picture stays, nothing moves after the screen is in use
+  const lateScene = () => A.evaluate(async () => {
+    const { illus } = await import('./js/views/illus.js');
+    window.__routeAt = performance.now();
+    const box = document.createElement('div'); box.id = 'lateTest'; box.style.cssText = 'position:fixed;inset:0;z-index:99;background:#fff';
+    box.innerHTML = `<div style="width:200px">${illus('parking').s.replace(/(scenes\/parkFree\/[\w-]+-\d+\.webp)/g, '$1?delay=2500&x=' + Date.now())}</div>`;
+    document.body.append(box);
+  });
+  await lateScene(); await A.waitForTimeout(900);
+  const lateArt = await A.evaluate(() => { const e = document.querySelector('#lateTest .ill-scene'); return { flat: e.classList.contains('mode-flat'), shown: getComputedStyle(e.querySelector('.ill-flat')).opacity === '1' }; });
+  ok(lateArt.flat && lateArt.shown, 'animation layers late → the complete still picture is shown at once (no waiting, no late animation)');
+  await A.waitForFunction(() => [...document.querySelectorAll('#lateTest .ill-pimg')].every((i) => i.complete), null, { timeout: 12000 }).catch(() => {}); await A.waitForTimeout(300);
+  ok(await A.evaluate(() => { const e = document.querySelector('#lateTest .ill-scene'); return e.classList.contains('mode-flat') && !e.classList.contains('mode-layers') && [...e.querySelectorAll('.ill-pimg')].every((i) => i.complete); }), 'when the late layers arrive, the picture does not swap or replay');
+  await A.evaluate(() => document.getElementById('lateTest').remove());
+  // old / frozen screens: every way in lands on a live V2 screen
+  for (const [from, to] of [['#/community', '#/home'], ['#/board', '#/s/news'], ['#/tour', '#/welcome'], ['#/polls', '#/home'], ['#/pros', '#/home'], ['#/group-buys', '#/home'], ['#/calendar', '#/home'], ['#/committee', '#/home'], ['#/search', '#/home'], ['#/new', '#/home'], ['#/issues', '#/s/news'], ['#/polls?add=1', '#/home']]) {
+    await A.goto(BASE + from); await A.waitForFunction((f) => location.hash !== f && !document.getElementById('boot'), from, { timeout: 8000 }).catch(() => {}); await A.waitForTimeout(300);
+    const h = await A.evaluate(() => location.hash);
+    ok(h.startsWith(to) && !(await A.locator('.view-community, .view-polls, .view-pros, .view-board, .view-tour, .view-calendar, .view-committee, .view-group-buys, .view-search, .view-issues, .view-new').count()), `old address ${from} → ${h.split('?')[0]}`);
+  }
+  const openFull = async (hash, sel) => { await A.goto(BASE + hash); await A.waitForFunction(() => !document.getElementById('boot'), null, { timeout: 10000 }).catch(() => {}); await A.locator(sel).first().waitFor({ timeout: 10000 }).catch(() => {}); await A.waitForTimeout(300); };
+  await openFull('#/profile', '#memberForm'); await shot(A, '23-profile'); await axe(A, 'my details');
+  const prof = await A.evaluate(() => ({ tour: !!document.querySelector('a[href="#/tour"]'), back: !!document.querySelector('.back-btn[href="#/me"]'), polls: /סקרים|רכישות קבוצתיות/.test(document.body.innerText), dupBig: !!document.querySelector('#bigText') }));
+  ok(!prof.tour && prof.back && !prof.polls && !prof.dupBig, `${JSON.stringify(prof)} "הפרטים שלי": back to "האזור שלי", no old guide, no polls/group-buys text, no duplicate settings`);
+  await openFull('#/messages', '.back'); await shot(A, '24-messages');
+  ok(await A.evaluate(() => !document.querySelector('a[href="#/community"]') && !/קהילה/.test(document.querySelector('.back')?.textContent || '')), 'private messages: no "קהילה" link to the old community screen');
+  // the bottom bar never covers the end of a screen
+  for (const hash of ['#/home', '#/me', '#/notify', '#/how', '#/profile']) {
+    await A.goto(BASE + hash); await A.waitForTimeout(600); await A.evaluate(() => scrollTo(0, document.documentElement.scrollHeight)); await A.waitForTimeout(400);
+    const cover = await A.evaluate(() => { const bar = document.querySelector('.tabbar')?.getBoundingClientRect(); if (!bar || !bar.height) return null;
+      const els = [...document.querySelectorAll('#main a, #main button, #main p, #main h2, #main li')].filter((e) => e.offsetParent && e.getBoundingClientRect().height);
+      const last = els.sort((a, b) => b.getBoundingClientRect().bottom - a.getBoundingClientRect().bottom)[0]; return last ? last.getBoundingClientRect().bottom - bar.top : null; });
+    ok(cover === null || cover <= 1, `${hash}: the end of the screen is above the bottom bar (${cover === null ? 'no bar' : Math.round(cover) + 'px'})`);
+  }
+  // offline after a visit: the app still opens (cached shell) and says what is going on
+  await A.goto(BASE + '#/home'); await A.locator('#parkCount').filter({ hasText: /\d|אין/ }).waitFor({ timeout: 10000 }); await A.waitForTimeout(1500);
+  if (await A.evaluate(() => !!navigator.serviceWorker?.controller)) {
+    await A.context().setOffline(true);
+    await A.reload().catch(() => {}); await A.waitForTimeout(4000);
+    await A.waitForFunction(() => /אין חיבור|לא הצלחנו|לנסות שוב/.test(document.body.innerText), null, { timeout: 12000 }).catch(() => {});
+    const off = await A.evaluate(() => ({ shell: !!document.querySelector('#main'), msg: /אין חיבור|לא הצלחנו|לנסות שוב/.test(document.body.innerText), home: !!document.querySelector('.park-card.failed #parkRetry') }));
+    console.log('INFO  offline result:', off.home ? 'home opened from cache, parking card says it could not check + "try again"' : 'start screen says there is no connection + "try again"');
+    ok(off.shell && off.msg, 'offline: the app opens from its cache and says it cannot reach the server (with "try again")');
+    await A.context().setOffline(false); await A.waitForFunction(() => !document.getElementById('boot'), null, { timeout: 15000 }).catch(() => {});
+    ok(!(await A.locator('#boot').count()), 'back online → the app starts by itself');
+  } else ok(true, 'offline: skipped (no service worker on this test origin)');
+  await A.goto(BASE + '#/home'); await A.locator('.park-card').waitFor();
+  await A.setViewportSize({ width: 390, height: 844 });
+
   // ---- responsive: several widths + big text ----
   const views = [[320, 640], [390, 844], [414, 896], [430, 932], [768, 1024], [1280, 800]];
   for (const [w, h] of views) {
     await A.setViewportSize({ width: w, height: h });
-    for (const hash of ['#/home', '#/parking', '#/me', '#/feedback', '#/notify', '#/s/news', '#/welcome?step=1', '#/parking/new?step=0', '#/install', '#/install?dev=ios&step=0', '#/install?dev=ios&step=1', '#/install?dev=ios&step=2', '#/install?dev=ios&step=3', '#/install?dev=android&step=0', '#/install?dev=android&step=1', '#/install?dev=android&step=2', '#/install?dev=android&step=3', '#/how', '#/welcome?step=5']) {
+    for (const hash of ['#/home', '#/parking', '#/me', '#/profile', '#/notifications', '#/parking/mine', '#/s/help', '#/s/give', '#/feedback', '#/notify', '#/s/news', '#/welcome?step=1', '#/parking/new?step=0', '#/install', '#/install?dev=ios&step=0', '#/install?dev=ios&step=1', '#/install?dev=ios&step=2', '#/install?dev=ios&step=3', '#/install?dev=android&step=0', '#/install?dev=android&step=1', '#/install?dev=android&step=2', '#/install?dev=android&step=3', '#/how', '#/welcome?step=5']) {
       await A.goto(BASE + hash); await A.waitForTimeout(700);
       const bad = await layout(A);
       if (bad.length) ok(false, `layout ${w}px ${hash}: ${bad.join('; ')}`);

@@ -12,7 +12,7 @@ export async function render(root, { params, query, isCurrent }) {
     root.innerHTML = loading().s;
     item = isIssue ? await api.getIssue(params.id) : await api.getPost(params.id);
     if (!isCurrent()) return;
-    if (!item) { toast('הפריט לא נמצא', 'error'); return go('#/board'); }
+    if (!item) { toast('הפריט לא נמצא', 'error'); return go('#/home'); }
     const owner = isIssue ? item.reporter_id : item.author_id;
     if (owner !== me() && !isManager() && !(item.is_shared && !isIssue)) { toast('אין לך הרשאה לערוך', 'error'); return go(isIssue ? `#/issue/${item.id}` : `#/post/${item.id}`); }
   }
@@ -26,7 +26,7 @@ export async function render(root, { params, query, isCurrent }) {
   const draw = () => {
     const cats = CATEGORIES[kind] || null;
     root.innerHTML = html`<section class="narrow">
-      <a class="back" href="${item ? (isIssue ? `#/issue/${item.id}` : `#/post/${item.id}`) : '#/new'}">${icon('back')} חזרה</a>
+      <a class="back" href="${item ? (isIssue ? `#/issue/${item.id}` : `#/post/${item.id}`) : '#/home'}">${icon('back')} חזרה</a>
       <h1 class="page-title">${item ? 'עריכה' : isIssue ? 'דיווח על תקלה' : 'פרסום חדש'}</h1>
       <form id="composeForm" class="card" novalidate>
         ${!isIssue ? html`<label class="field"><span>סוג הפרסום</span>

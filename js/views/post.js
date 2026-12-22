@@ -18,7 +18,7 @@ export async function render(root, { params, isCurrent }) {
   root.innerHTML = loading().s;
   let post = await api.getPost(params.id);
   if (!isCurrent()) return;
-  if (!post) { root.innerHTML = html`<div class="card empty"><p>הפרסום לא נמצא או נמחק.</p><a class="btn" href="#/board">ללוח ההודעות</a></div>`.s; return; }
+  if (!post) { root.innerHTML = html`<div class="card empty"><p>הפרסום לא נמצא או נמחק.</p><a class="btn" href="#/s/news">להודעות הבניין</a></div>`.s; return; }
   let requests = REQ_TEXT[post.kind] ? await api.listRequests(post.id).catch(() => []) : [];
 
   const owner = () => post.author_id === me();
@@ -32,7 +32,7 @@ export async function render(root, { params, isCurrent }) {
     const cat = categoryLabel(post.kind, post.category);
     const keepComments = root.querySelector('#comments');
     root.innerHTML = html`<article class="narrow">
-      <a class="back" href="#/board">${icon('back')} ללוח ההודעות</a>
+      <a class="back" href="#/s/news?id=${post.id}">${icon('back')} חזרה להודעה</a>
       <div class="card post-full">
         <div class="row between wrap gap-s">
           <div class="row gap-s wrap">${kindChip(post.kind)}${cat ? html`<span class="chip c-gray">${cat}</span>` : ''}${postStatusChip(post)}
@@ -93,7 +93,7 @@ export async function render(root, { params, isCurrent }) {
   function bind() {
     root.querySelector('#delBtn')?.addEventListener('click', async () => {
       if (!(await confirmDialog('למחוק את הפרסום? לא ניתן לבטל פעולה זו.', 'מחיקה', true))) return;
-      try { await api.deletePost(post.id); await api.removeImages(post.image_paths).catch(() => {}); toast('הפרסום נמחק'); go('#/board'); }
+      try { await api.deletePost(post.id); await api.removeImages(post.image_paths).catch(() => {}); toast('הפרסום נמחק'); go('#/s/news'); }
       catch (e) { toast(friendlyError(e), 'error'); }
     });
     root.querySelector('#pinBtn')?.addEventListener('click', () => update({ pinned: !post.pinned }));
@@ -144,7 +144,7 @@ export async function render(root, { params, isCurrent }) {
   watch('posts', `id=eq.${post.id}`, (p) => { if (p.eventType === 'UPDATE') { post = p.new; draw(); } }, '*',
     async () => { const fresh = await api.getPost(post.id).catch(() => null); if (fresh && isCurrent()) { post = fresh; draw(); } });
   await mountComments(root.querySelector('#comments'), 'post_id', post.id);
-  watchDeletes('posts', (p) => { if (p.old?.id === post.id) { toast('הפרסום נמחק'); go('#/board'); } });
+  watchDeletes('posts', (p) => { if (p.old?.id === post.id) { toast('הפרסום נמחק'); go('#/s/news'); } });
   const syncRequests = async () => { requests = await api.listRequests(post.id).catch(() => requests); if (isCurrent()) draw(); };
   watch('post_requests', `post_id=eq.${post.id}`, syncRequests, '*', REQ_TEXT[post.kind] ? syncRequests : null);
 }

@@ -32,7 +32,7 @@ writeFileSync(man, readFileSync(man, 'utf8').replace('"short_name": "הבניי�
 
 // final safety scan of everything that would be published
 let leak = '';
-try { leak = execSync(`git grep --no-index -l -e ${PROD_REF} -e sb_secret_ -- .`, { cwd: OUT, encoding: 'utf8' }).trim(); } catch { /* exit 1 = no match = good */ }
+try { leak = execSync(`git grep --no-index -l -e ${PROD_REF} -e "sb_secret_[A-Za-z0-9]" -- .`, { cwd: OUT, encoding: 'utf8' }).trim(); } catch { /* exit 1 = no match = good */ }
 if (leak) { console.error('✖ REFUSED: production reference or secret found in:', leak); process.exit(1); }
 console.log('✓ preview built in .preview/ (test project only)');
 

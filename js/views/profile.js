@@ -3,6 +3,7 @@ import { icon, avatar, toast, formData, confirmDialog } from '../ui.js';
 import { state, isApproved, isManager } from '../state.js';
 import * as api from '../api.js';
 import { refreshMembers, go } from '../app.js';
+import { arrowRight } from './art.js';
 import { isStandalone, isIOS, canPrompt, promptInstall, notifSupported, notifEnabled, enableNotifications, disableNotifications,
   pushSupported, pushNeedsInstall, forgetThisDevice } from '../pwa.js';
 
@@ -18,9 +19,12 @@ export function render(root) {
   const m = state.membership, inB = isApproved(), prefs = state.profile?.push_prefs || {};
   const name = m?.display_name || state.profile?.full_name;
   const hasPic = !!state.profile?.avatar_path;
+  // V2 "הפרטים שלי": only the personal details. Notifications, large text, install, guide, report and logout
+  // live in "האזור שלי" (one place each). Before approval this is the only screen → it keeps report + logout.
   root.innerHTML = html`<section class="narrow page">
+    ${inB ? html`<div class="v2-head"><a class="back-btn" href="#/me">${arrowRight()} חזרה</a><h1>הפרטים שלי</h1></div>` : ''}
     <div class="profile-head">${avatar(name, state.user.id, 'lg')}
-      <div><h1>${name || 'הפרופיל שלי'}</h1>
+      <div><h2 class="ph-name">${name || 'הפרופיל שלי'}</h2>
       <p class="muted">${state.user.email}</p>
       ${inB ? html`<p><span class="chip c-teal">${ROLES[m.role]}</span> <span class="muted">${state.building.name} · דירה ${m.apartment}</span></p>` : ''}
       <p class="row gap-s wrap"><label class="btn ghost sm file-btn">${icon('image')} ${hasPic ? 'החלפת תמונה' : 'הוספת תמונה (לא חובה)'}
@@ -32,33 +36,14 @@ export function render(root) {
       <label class="field"><span>מספר דירה</span><input name="apartment" value="${m.apartment}" required maxlength="10"></label></div>
       <p class="form-error" role="alert"></p><button class="btn primary">שמירה</button></form>` : ''}
 
-    <div class="card"><h2 class="sec-title">${icon('bell')} התראות לטלפון</h2>
-      ${!notifSupported() ? html`<p class="small muted">המכשיר או הדפדפן הזה אינו תומך בהתראות.</p>`
-        : html`<label class="check"><input type="checkbox" id="devNotif" ${notifEnabled() ? 'checked' : ''}> לקבל התראה לטלפון על דברים חדשים</label>
-        <p class="small muted">${pushNeedsInstall() ? 'ב-iPhone: כדי לקבל התראות גם כשהאפליקציה סגורה, יש קודם להתקין אותה למסך הבית (הסבר למטה).'
-          : pushSupported() ? 'ההתראות יגיעו גם כשהאפליקציה סגורה.' : 'ההתראות יגיעו כשהאפליקציה פתוחה או ממוזערת.'}</p>
-        <fieldset class="prefs" id="prefs" ${notifEnabled() ? '' : 'hidden'}><legend>על מה לקבל התראה?</legend>
-          ${PREFS.map(([k, label]) => html`<label class="check"><input type="checkbox" name="${k}" ${prefs[k] === false ? '' : 'checked'}> ${label}</label>`)}
-          <p class="small muted">גם מה שכבוי כאן יופיע ברשימת ההתראות בתוך האפליקציה.</p></fieldset>`}
-      ${!isStandalone() ? html`<h2 class="sec-title">התקנה במסך הבית</h2>
-        ${canPrompt() ? html`<button class="btn primary" id="installBtn">התקנת האפליקציה</button>`
-          : isIOS() ? html`<p>ב-iPhone: לחצו על כפתור השיתוף <b>⎋</b> ב-Safari ואז על <b>"הוספה למסך הבית"</b>.</p>`
-          : html`<p class="small muted">בתפריט הדפדפן (⋮) בחרו <b>"התקנת אפליקציה"</b> או <b>"הוספה למסך הבית"</b>.</p>`}` : ''}
-    </div>
-
-    <div class="card"><h2 class="sec-title">תצוגה</h2>
-      <label class="check"><input type="checkbox" id="bigText" ${document.documentElement.classList.contains('big-text') ? 'checked' : ''}> טקסט גדול יותר</label></div>
-
     <form class="card" id="profileForm" novalidate><h2 class="sec-title">חשבון</h2>
       <label class="field"><span>שם מלא</span><input name="full_name" value="${state.profile?.full_name || ''}" maxlength="80"></label>
       <p class="form-error" role="alert"></p><button class="btn ghost">עדכון</button></form>
 
     <div class="card menu">
-      ${isManager() ? html`<a href="#/admin">${icon('shield')} ניהול הבניין והדיירים</a>` : ''}
-      ${inB ? html`<a href="#/tour">${icon('home')} הדרכה קצרה על האפליקציה</a>` : ''}
-      <a href="#/feedback">${icon('send')} דיווח על בעיה באפליקציה או הצעה</a>
       <a href="#/onboarding">${icon('building')} הצטרפות לבניין נוסף</a>
-      <button id="logout">${icon('logout')} התנתקות</button>
+      ${inB ? '' : html`<a href="#/feedback">${icon('send')} דיווח על בעיה באפליקציה או הצעה</a>
+      <button id="logout">${icon('logout')} התנתקות</button>`}
     </div></section>`.s;
 
   const page = root.querySelector('.page');
@@ -101,12 +86,12 @@ export function render(root) {
     try { state.profile = await api.updateProfile({ push_prefs: next }); toast('נשמר', 'success'); }
     catch (ex) { e.target.checked = !e.target.checked; toast(friendlyError(ex), 'error'); }
   });
-  page.querySelector('#bigText').addEventListener('change', (e) => {
+  page.querySelector('#bigText')?.addEventListener('change', (e) => {
     document.documentElement.classList.toggle('big-text', e.target.checked);
     localStorage.setItem('mybuilding.bigText', e.target.checked ? '1' : '0');
   });
   page.querySelector('#installBtn')?.addEventListener('click', promptInstall);
-  page.querySelector('#logout').onclick = async () => {
+  const lo = page.querySelector('#logout'); if (lo) lo.onclick = async () => {
     if (await confirmDialog('להתנתק מהחשבון?', 'התנתקות')) { await forgetThisDevice(); await api.signOut(); go('#/login'); }
   };
 }

@@ -8,11 +8,14 @@
 //      <span class="art ill ill-scene sc-NAME ill-KEY"><span class="ill-shadow"/><span class="ill-stage">
 //        <span class="ill-part p-car" style="left/top/width/height; transform-origin; z-index"><img/></span> …
 //      </span></span>
-//    The scene stays invisible until EVERY part has loaded (then .ready starts the motion). If a part fails,
-//    the approved complete picture replaces the whole scene (never a half-built picture).
+//    The approved complete picture (.ill-flat) is requested together with the parts and shown as soon as it
+//    is there – the screen never waits for an animation. The parts take over only if ALL of them are ready
+//    by then (or within a short grace) → .mode-layers + the entrance. Otherwise the still picture stays
+//    (.mode-flat): no late swap, no half-built picture. A part that fails → the complete picture.
 //
-// Motion plays once on entry (0.4–0.8s, transform/opacity), never on re-renders; .still or prefers-reduced-motion
-// shows the final pose at once. All pictures are decorative (alt="", aria-hidden): the meaning is in the text.
+// Motion plays once on entry (0.4–0.8s, transform/opacity), never on re-renders, and never late: if a picture
+// becomes ready more than LATE ms after the screen opened, it appears in its final pose (.still).
+// .still or prefers-reduced-motion shows the final pose at once. All pictures are decorative (alt="", aria-hidden): the meaning is in the text.
 import { raw } from '../lib/format.js';
 import { SCENES } from './scenes.js';
 
@@ -53,8 +56,9 @@ function sceneHtml(key, name, cls) {
     const f = `${DIR}scenes/${name}/${l.name}`;
     return `<span class="ill-part p-${l.name}" style="${st.join(';')}"><img class="ill-pimg${l.flip ? ' flip' : ''}" src="${f}-480.webp" srcset="${f}-480.webp 1x, ${f}-800.webp 2x" alt="" decoding="async" draggable="false"></span>`;
   }).join('');
-  return `<span class="art ill ill-scene sc-${name} ill-${key} ${cls}" style="--ar:${W}/${H}" data-parts="${sc.layers.length}" data-fallback="${sc.fallback || ''}" aria-hidden="true">`
-    + `<span class="ill-shadow"></span><span class="ill-stage">${parts}</span></span>`;
+  const fb = sc.fallback && Object.values(ILLUS).find((x) => x.file === sc.fallback);
+  return `<span class="art ill ill-scene sc-${name} ill-${key} ${cls}" style="--ar:${W}/${H}" data-parts="${sc.layers.length}" aria-hidden="true">`
+    + `<span class="ill-shadow"></span><span class="ill-stage">${fb ? img(fb.file, fb.w, fb.h, 'ill-flat') : ''}<span class="ill-layers">${parts}</span></span></span>`;
 }
 
 export function illus(key, cls = '') {
@@ -65,28 +69,40 @@ export function illus(key, cls = '') {
     + `<span class="ill-shadow"></span><span class="ill-stage">${img(a.file, a.w, a.h, 'ill-base')}</span>` + fxHtml(a.fx) + '</span>');
 }
 
-// a scene part failed: show the approved complete picture instead (or nothing, if there is none)
-function fallback(box) {
-  if (box.classList.contains('ill-failed')) return;
-  box.classList.add('ill-failed');
-  const file = box.dataset.fallback;
-  const stage = box.querySelector('.ill-stage');
-  const fb = Object.values(ILLUS).find((x) => x.file === file);
-  stage.innerHTML = fb ? img(fb.file, fb.w, fb.h, 'ill-base') : '';
-  if (fb) box.style.setProperty('--ar', `${fb.w}/${fb.h}`);
+const LATE = 1200, GRACE = 120;
+const late = () => performance.now() - (window.__routeAt || 0) > LATE;
+const partsReady = (box) => [...box.querySelectorAll('.ill-pimg')].filter((i) => i.complete && i.naturalWidth > 0).length >= +box.dataset.parts;
+function useLayers(box) {
+  if (box.dataset.mode) return;
+  box.dataset.mode = 'layers'; box.classList.add('mode-layers');
+  if (late()) box.classList.add('still');
+  box.classList.add('ready');
+}
+function useFlat(box) {
+  if (box.dataset.mode) return;
+  if (!box.querySelector('.ill-flat')) { box.dataset.mode = 'layers'; box.classList.add('mode-layers', 'still', 'ready'); return; }   // no complete picture (bell): show what is there, still
+  box.dataset.mode = 'flat'; box.classList.add('mode-flat', 'ready');
 }
 
-// start the entrance only once the picture is really there (no animating an empty / half-loaded box)
 const onLoad = (e) => {
   const t = e.target;
   if (!t?.classList) return;
-  if (t.classList.contains('ill-base')) { t.closest('.ill')?.classList.add('ready'); return; }
-  if (!t.classList.contains('ill-pimg')) return;
+  if (t.classList.contains('ill-base')) {   // complete pictures
+    const box = t.closest('.ill'); if (!box) return;
+    if (late()) box.classList.add('still');
+    box.classList.add('ready'); return;
+  }
   const box = t.closest('.ill-scene');
-  if (!box) return;
-  if (e.type === 'error') return fallback(box);
-  const n = [...box.querySelectorAll('.ill-pimg')].filter((i) => i.complete && i.naturalWidth > 0).length;
-  if (n >= +box.dataset.parts) box.classList.add('ready');
+  if (!box || box.dataset.mode) return;
+  if (t.classList.contains('ill-flat')) {
+    if (e.type === 'error') { box.querySelector('.ill-flat')?.remove(); if (partsReady(box)) useLayers(box); return; }
+    if (partsReady(box)) return useLayers(box);
+    setTimeout(() => (partsReady(box) ? useLayers(box) : useFlat(box)), GRACE);   // the parts may be a moment behind
+    return;
+  }
+  if (!t.classList.contains('ill-pimg')) return;
+  if (e.type === 'error') return useFlat(box);
+  if (partsReady(box)) useLayers(box);
 };
 document.addEventListener('load', onLoad, true);
 document.addEventListener('error', onLoad, true);

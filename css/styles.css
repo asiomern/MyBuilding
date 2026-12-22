@@ -213,7 +213,7 @@ code { background: #efece5; padding: 1px 6px; border-radius: 6px; font-size: .9e
 .n-ic { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--accent-soft); color: var(--accent); flex: none; }
 .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); flex: none; }
 .profile-head { display: flex; gap: 16px; align-items: center; margin-bottom: 18px; }
-.profile-head > div { min-width: 0; } .profile-head h1 { font-size: 1.4rem; margin: 0; } .profile-head p { margin: 2px 0; }
+.profile-head > div { min-width: 0; } .profile-head h1, .profile-head .ph-name { font-size: 1.4rem; margin: 0; } .profile-head p { margin: 2px 0; }
 .menu { padding: 6px; } .menu a, .menu button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 12px; border: 0; background: none; border-radius: 10px; color: var(--ink); text-decoration: none; cursor: pointer; text-align: start; font-size: 1rem; }
 .menu a:hover, .menu button:hover { background: #f6f4ef; } .menu button#logout { color: var(--danger); }
 .invite .code { font-size: 1.5rem; letter-spacing: .2em; padding: 8px 16px; background: var(--accent-soft); color: #115e59; border-radius: 12px; font-weight: 700; }

@@ -13,41 +13,44 @@ import { state, isApproved, isManager, savedBuildingId, saveBuildingId } from '.
 import * as api from './api.js';
 import { watchGlobal, clearViewChannels } from './realtime.js';
 import { html } from './lib/format.js';
-import { icon, toast } from './ui.js';
+import { icon, toast, fillAvatars } from './ui.js';
 
-import * as authView from './views/auth.js';
-import * as onboardingView from './views/onboarding.js';
-import * as homeView from './views/home.js';
-import * as communityView from './views/community.js';
-import * as composeView from './views/compose.js';
-import * as postView from './views/post.js';
-import * as issuesView from './views/issues.js';
-import * as issueView from './views/issue.js';
-import * as notificationsView from './views/notifications.js';
-import * as profileView from './views/profile.js';
-import * as adminView from './views/admin.js';
-import * as setupView from './views/setup.js';
-import * as boardView from './views/board.js';
-import * as parkingView from './views/parking.js';
-import * as prosView from './views/pros.js';
-import * as groupBuysView from './views/groupbuys.js';
-import * as pollsView from './views/polls.js';
-import * as calendarView from './views/calendar.js';
-import * as committeeView from './views/committee.js';
-import * as messagesView from './views/messages.js';
-import * as searchView from './views/search.js';
-import * as tourView from './views/tour.js';
-import * as feedbackView from './views/feedback.js';
-import * as newPasswordView from './views/newpassword.js';
-import * as parkingNewView from './views/parking-new.js';
-import * as howView from './views/how.js';
-import * as meView from './views/me.js';
-import * as parkingMineView from './views/parking-mine.js';
-import * as serviceView from './views/service.js';
-import * as serviceNewView from './views/service-new.js';
-import * as welcomeView from './views/welcome.js';
-import * as installView from './views/install.js';
-import * as notifyView from './views/notify.js';
+// Screens load on demand (one small module when first opened), so the first screen is not held up by
+// ~40 modules it does not need. The frozen v1 screens are never fetched unless reached.
+const V = (load) => { let m; return async () => (m ||= await load()); };
+const authView = V(() => import('./views/auth.js'));
+const onboardingView = V(() => import('./views/onboarding.js'));
+const homeView = V(() => import('./views/home.js'));
+const communityView = V(() => import('./views/community.js'));
+const composeView = V(() => import('./views/compose.js'));
+const postView = V(() => import('./views/post.js'));
+const issuesView = V(() => import('./views/issues.js'));
+const issueView = V(() => import('./views/issue.js'));
+const notificationsView = V(() => import('./views/notifications.js'));
+const profileView = V(() => import('./views/profile.js'));
+const adminView = V(() => import('./views/admin.js'));
+const setupView = V(() => import('./views/setup.js'));
+const boardView = V(() => import('./views/board.js'));
+const parkingView = V(() => import('./views/parking.js'));
+const prosView = V(() => import('./views/pros.js'));
+const groupBuysView = V(() => import('./views/groupbuys.js'));
+const pollsView = V(() => import('./views/polls.js'));
+const calendarView = V(() => import('./views/calendar.js'));
+const committeeView = V(() => import('./views/committee.js'));
+const messagesView = V(() => import('./views/messages.js'));
+const searchView = V(() => import('./views/search.js'));
+const tourView = V(() => import('./views/tour.js'));
+const feedbackView = V(() => import('./views/feedback.js'));
+const newPasswordView = V(() => import('./views/newpassword.js'));
+const parkingNewView = V(() => import('./views/parking-new.js'));
+const howView = V(() => import('./views/how.js'));
+const meView = V(() => import('./views/me.js'));
+const parkingMineView = V(() => import('./views/parking-mine.js'));
+const serviceView = V(() => import('./views/service.js'));
+const serviceNewView = V(() => import('./views/service-new.js'));
+const welcomeView = V(() => import('./views/welcome.js'));
+const installView = V(() => import('./views/install.js'));
+const notifyView = V(() => import('./views/notify.js'));
 import { needsWelcome } from './views/welcome.js';
 import { notifyDevice, syncPush } from './pwa.js';
 
@@ -66,9 +69,19 @@ const ROUTES = [
   ['/search', searchView], ['/tour', tourView], ['/feedback', feedbackView, { noBuilding: true }], ['/new-password', newPasswordView, { noBuilding: true }],
 ];
 
+// V2: screens of the frozen v1 features stay in the code (and their data on the server) but are out of the
+// app's navigation. Any way into them – an old bookmark, an old notification / push link, history, a typed
+// address – lands on the live V2 screen instead. Remove an entry here to bring a screen back.
+export const RETIRED = {
+  '/community': '#/home', '/search': '#/home', '/new': '#/home', '/pros': '#/home', '/group-buys': '#/home',
+  '/polls': '#/home', '/calendar': '#/home', '/committee': '#/home', '/board': '#/s/news', '/issues': '#/s/news',
+  '/tour': '#/welcome?step=0',
+};
+
 const main = () => document.getElementById('main');
 let globalChannels = [];
 let renderToken = 0;
+let swUpdated = false;
 
 function match(path) {
   for (const [pattern, view, opts = {}] of ROUTES) {
@@ -79,13 +92,39 @@ function match(path) {
   return null;
 }
 
+// the start screen (index.html) leaves as soon as the first real screen is drawn – never later, never earlier
+function bootDone() {
+  const b = document.getElementById('boot');
+  if (!b || b.classList.contains('out')) return;
+  b.classList.add('out'); setTimeout(() => b.remove(), 260);
+}
+
+// When the first screen is done and the phone is idle: fetch (→ service-worker cache) the screens a resident
+// most likely opens next and their pictures. Low priority, never before the first screen, skipped on data saver.
+const NEXT = ['views/parking.js', 'views/browse.js', 'views/service.js', 'views/parking-new.js', 'views/me.js', 'views/how.js', 'views/notifications.js', 'views/parking-mine.js'];
+const NEXT_ART = ['scenes/parkOut/platform', 'scenes/parkOut/sign',
+  'scenes/parkOut/shadow', 'scenes/parkOut/car', 'scenes/parkOut/arrow', '02-offer-parking'];
+let prefetched = false;
+function prefetchNext() {
+  if (prefetched || navigator.connection?.saveData) return; prefetched = true;
+  const idle = window.requestIdleCallback || ((f) => setTimeout(f, 1200));
+  idle(() => {
+    for (const m of NEXT) { const l = document.createElement('link'); l.rel = 'modulepreload'; l.href = 'js/' + m; document.head.append(l); }
+    const size = devicePixelRatio > 1.5 ? 800 : 480;
+    for (const a of NEXT_ART) fetch(`assets/illustrations/${a}-${size}.webp`, { priority: 'low' }).catch(() => {});
+  }, { timeout: 4000 });
+}
+
 export function go(hash) { if (location.hash === hash) route(); else location.hash = hash; }
 
 export async function route() {
+  if (swUpdated) { location.reload(); return; }   // a new version took over in the background → switch on this navigation
   const token = ++renderToken;
+  window.__routeAt = performance.now();   // illustrations: no late entrance animations (js/views/illus.js)
   clearViewChannels();
   const [path, qs] = (location.hash.slice(1) || '/home').split('?');
   const query = Object.fromEntries(new URLSearchParams(qs || ''));
+  if (RETIRED[path] && state.user) { history.replaceState(null, '', location.pathname + location.search + RETIRED[path]); return route(); }
   const r = match(path);
   if (!state.user) { if (!r?.opts.public) return go('#/login'); }
   else if (!r || r.opts.public) return go(isApproved() ? '#/home' : '#/onboarding');
@@ -99,15 +138,19 @@ export async function route() {
   renderChrome(path);
   const root = main();
   root.innerHTML = ''; root.className = 'main view-' + path.split('/')[1] + (document.body.classList.contains('wizard-mode') ? '' : ' route-in');   // soft entrance (CSS; off with reduced motion)
-  window.scrollTo(0, 0);
+  window.scrollTo(0, 0); document.getElementById('topbar')?.classList.remove('tuck');
   try {
-    await r.view.render(root, { params: r.params, query, isCurrent: () => token === renderToken });
+    const view = await r.view();
+    if (token !== renderToken) return;
+    await view.render(root, { params: r.params, query, isCurrent: () => token === renderToken });
     // "?add=1" (from quick actions) opens the page's add-form directly – one tap less
+    if (token === renderToken) { bootDone(); if (path === '/home') setTimeout(prefetchNext, 1500); }
     if (query.add === '1' && token === renderToken) {
       const d = root.querySelector('details.add-card'); if (d) { d.open = true; d.querySelector('input, select, textarea')?.focus(); }
     }
   } catch (e) {
     console.error(e);
+    bootDone();
     if (token === renderToken) root.innerHTML = html`<div class="card error-card">${icon('shield')}<p>לא ניתן לטעון את הדף.</p><p class="muted small">${e.message || e}</p><a class="btn" href="#/home">חזרה לבית</a></div>`.s;
   }
 }
@@ -141,9 +184,9 @@ export async function loadContext() {
   globalChannels.forEach((c) => sb.removeChannel(c)); globalChannels = [];
   Object.assign(state, { profile: null, memberships: [], building: null, membership: null, members: new Map(), avatars: new Map(), unread: 0, unreadMsgs: 0 });
   if (!state.user) return;
-  const [profile, memberships] = await Promise.all([api.getProfile(), api.myMemberships()]);
-  state.profile = profile; state.memberships = memberships;
-  state.onboardedV2 = await api.isOnboardedV2().catch(() => null);
+  // everything the first screen needs, in parallel (was a chain of round trips)
+  const [profile, memberships, onb] = await Promise.all([api.getProfile(), api.myMemberships(), api.isOnboardedV2().catch(() => null)]);
+  state.profile = profile; state.memberships = memberships; state.onboardedV2 = onb;
   const approved = memberships.filter((m) => m.status === 'approved');
   const pick = approved.find((m) => m.building_id === savedBuildingId()) || approved[0];
   if (pick) await selectBuilding(pick.building_id, false);
@@ -164,7 +207,7 @@ export async function loadContext() {
     else if (before !== isApproved()) route();
   };
   // onReady re-check closes the gap between loading and the channel going live (e.g. a very quick approval)
-  globalChannels.push(watchGlobal('g-mine', 'memberships', `user_id=eq.${state.user.id}`, onMine, () => onMine(null)));
+  globalChannels.push(watchGlobal('g-mine', 'memberships', `user_id=eq.${state.user.id}`, onMine, () => { if (!isApproved()) onMine(null); }));   // gap re-check only matters while waiting for approval
   globalChannels.push(watchGlobal('g-msgs', 'messages', `recipient_id=eq.${state.user.id}`, async (p) => {
     if (p.eventType === 'INSERT' && !location.hash.includes(p.new.sender_id)) {
       const from = state.members.get(p.new.sender_id)?.display_name || 'שכן/ה';
@@ -174,8 +217,11 @@ export async function loadContext() {
   }));
   if (!pick) state.avatars = await api.avatarUrls([state.user.id]).catch(() => new Map());
   syncPush();
-  state.unread = await api.unreadCount().catch(() => 0);
-  state.unreadMsgs = await api.unreadMessages().catch(() => 0);
+  // counters for the bell / "my area": not needed to draw the first screen → filled in when they arrive
+  Promise.all([api.unreadCount().catch(() => 0), api.unreadMessages().catch(() => 0)]).then(([u, m]) => {
+    state.unread = u; state.unreadMsgs = m;
+    if (state.user) renderChrome((location.hash.slice(1) || '/home').split('?')[0]);
+  });
 }
 export async function refreshUnreadMessages() {
   state.unreadMsgs = await api.unreadMessages().catch(() => state.unreadMsgs);
@@ -196,7 +242,8 @@ export async function selectBuilding(id, reroute = false) {
 export async function refreshMembers() {
   const list = await api.listMembers();
   state.members = new Map(list.map((m) => [m.user_id, m]));
-  state.avatars = await api.avatarUrls([...new Set([state.user.id, ...state.members.keys()])]).catch(() => state.avatars);
+  // profile pictures (signed URLs) arrive after the first screen; initials are shown until then
+  api.avatarUrls([...new Set([state.user.id, ...state.members.keys()])]).then((a) => { state.avatars = a; fillAvatars(); }).catch(() => {});
   const mine = list.find((m) => m.user_id === state.user.id);
   if (mine) state.membership = { ...state.membership, ...mine };
 }
@@ -204,8 +251,11 @@ export async function reloadAndRoute(hash) { await loadContext(); go(hash); }
 
 // ---------- boot ----------
 async function boot() {
-  if (!isConfigured) { document.body.classList.add('signed-out'); return setupView.render(main()); }
-  const { data } = await sb.auth.getSession();   // also completes an email link (?code=…) if present
+  if (!isConfigured) { document.body.classList.add('signed-out'); await (await setupView()).render(main()); return bootDone(); }
+  // no connection: say so at once (no long wait for retries, no stale data); back online → start again
+  if (navigator.onLine === false) { window.bootFail?.(); window.addEventListener('online', () => location.reload(), { once: true }); return; }
+  let data;
+  try { ({ data } = await sb.auth.getSession()); } catch (e) { console.error(e); return window.bootFail?.(); }   // also completes an email link (?code=…) if present
   state.user = data.session?.user || null;
   // came from the "reset password" email → straight to "choose a new password"
   if (new URLSearchParams(location.search).has('reset')) {
@@ -223,8 +273,27 @@ async function boot() {
   window.addEventListener('hashchange', route);
   route();
 }
-boot();
+// header bell: out of the way while reading down a screen, back on scroll up (or near the top)
+{
+  let lastY = 0, ticking = false;
+  window.addEventListener('scroll', () => {
+    if (ticking) return; ticking = true;
+    requestAnimationFrame(() => {
+      const y = window.scrollY, bar = document.getElementById('topbar');
+      if (bar) bar.classList.toggle('tuck', y > 80 && y > lastY + 2 ? true : y < lastY - 2 || y <= 80 ? false : bar.classList.contains('tuck'));
+      lastY = y; ticking = false;
+    });
+  }, { passive: true });
+}
+boot().catch((e) => { console.error(e); window.bootFail?.(); });
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('./sw.js').catch(() => {});
+  // a new version's service worker took over: right after start → reload now; later → on the next navigation
+  // (never in the middle of typing), so old and new files are never mixed.
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController) return;
+    if (performance.now() < 6000) location.reload(); else swUpdated = true;
+  });
 }

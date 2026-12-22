@@ -83,7 +83,17 @@
 .park-art { position: relative; flex: 0 0 56%; max-width: 270px; margin: -52px -10px -4px 0; }
 .park-art .ill { width: 100%; filter: drop-shadow(0 14px 14px rgba(2,44,34,.35)); }
 .park-card.none .pa-yes, .park-card:not(.none) .pa-no { display: none; }
-.park-card.loading .park-art .ill { visibility: hidden; }
+.park-card.loading .pa-yes, .park-card.loading .pa-no, .park-card.failed .pa-yes, .park-card.failed .pa-no { display: none; }
+.park-card:not(.loading):not(.failed) .pa-wait { display: none; }
+.park-card.loading .pa-wait .ill { opacity: .55; }        /* neutral parking (no indicator) while the server answers */
+/* loading skeleton: the card keeps its full shape; no number is ever shown before the server answers */
+.skel { display: block; border-radius: 12px; background: rgba(255,255,255,.2); animation: skel 1.1s ease-in-out infinite alternate; }
+.skel-num { width: 64px; height: 50px; margin-bottom: 10px; }
+.skel-line { width: 78%; height: 20px; }
+.skel-btn { height: 62px; border-radius: 18px; margin-top: 12px; }
+.skel-btn:first-child { margin-top: 0; background: rgba(255,255,255,.32); }
+@keyframes skel { from { opacity: .55; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .skel { animation: none; } }
 .park-card .btn.white { color: var(--emerald-4); }
 @media (max-width: 360px) {
   .park-top { flex-direction: row; align-items: flex-end; } .park-top .park-count { text-align: start; font-size: 1.1rem; }
@@ -179,8 +189,13 @@ body:not(.signed-out):not(.wizard-mode) { padding-bottom: calc(var(--tabbar-h) +
    Base styles = the FINAL pose (what reduced motion / .still shows). Entry keyframes only describe where a part
    comes from (fill: backwards), play once after every part has loaded (.ready), transform/opacity only. */
 .ill-scene .ill-shadow { display: none; }                               /* the layers carry their own baked shadows */
-.ill-scene:not(.ready):not(.ill-failed) .ill-stage { opacity: 0; }      /* never show a half-built picture */
-.ill-scene.ready .ill-stage { animation: sceneIn 260ms ease-out both; }
+.ill-scene.ready .ill-stage { animation: none; }                                 /* scenes move their parts, not the whole picture */
+.ill-scene .ill-layers { position: absolute; inset: 0; display: block; }
+.ill-scene .ill-flat { position: absolute; inset: 0; opacity: 0; }                 /* the approved complete picture */
+.ill-scene:not(.mode-layers) .ill-layers { visibility: hidden; }                 /* never a half-built picture */
+.ill-scene.mode-flat .ill-flat { opacity: 1; animation: sceneIn 160ms ease-out both; }
+.ill-scene.mode-layers .ill-flat { display: none; }
+.ill-scene.mode-layers.still .ill-layers { animation: sceneIn 160ms ease-out both; }
 .ill-scene .ill-part { position: absolute; inset: auto; display: block; pointer-events: none; }
 .ill-pimg { display: block; width: 100%; height: 100%; pointer-events: none; user-select: none; -webkit-user-drag: none; }
 .ill-pimg.flip { transform: scaleX(-1); }                               /* megaphone faces the building (flip only the body) */
@@ -244,4 +259,37 @@ body:not(.signed-out):not(.wizard-mode) { padding-bottom: calc(var(--tabbar-h) +
 @keyframes arrowFlash { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: 0; } }
 
 .still .ill-part, .ill.still .ill-part { animation: none !important; }
-@media (prefers-reduced-motion: reduce) { .ill-part, .ill-scene .ill-stage { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .ill-part, .ill-scene .ill-stage, .ill-scene .ill-flat, .ill-scene .ill-layers { animation: none !important; } }
+
+/* ================= v9: touch, header bell, comfort ================= */
+/* no double-tap zoom (a quick second tap must never enlarge the page); pinch-zoom stays available for anyone who needs it */
+html, body { touch-action: manipulation; }
+a, button, input, select, textarea, label, summary, [role="button"], [role="switch"], .tile, .pick, .tab { touch-action: manipulation; }
+/* the floating bell steps aside while scrolling down (it covered text and pictures) and comes back on any scroll up / at the top */
+.topbar { transition: transform .22s ease-out, opacity .22s ease-out; }
+.topbar.tuck { transform: translateY(calc(-100% - 24px - env(safe-area-inset-top))); opacity: 0; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .topbar { transition: none; } }
+/* bottom bar: a little more compact (still ≥ 60px tall targets); on iPhones with a home indicator the
+   safe area is outside the pill (margin), not extra empty height inside it */
+:root { --tabbar-h: 62px; }
+.tabbar { height: var(--tabbar-h); }
+.tab { gap: 2px; }
+.tab .ic { width: 26px; height: 26px; border-radius: 10px; padding: 1px; }
+.toasts { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 22px); }
+/* browse screens: one item per screen, so the picture stays modest and the item's actions + next/previous are reachable */
+.brz-art { padding: 6px 0; }
+.brz-art .ill { width: min(180px, 50vw, calc(15vh * var(--ar))); }
+.spot-hero .ill { width: min(170px, 46%, calc(15vh * var(--ar))); }
+.empty-art .ill { width: min(180px, 50vw, calc(22vh * var(--ar))); }
+.brz-meta { flex-wrap: nowrap; align-items: flex-start; }
+.brz-meta .ic { flex: none; margin-top: .15em; }
+/* calmer depth: same toy look, lighter shadows */
+.tile { box-shadow: var(--toy-rim), 0 1px 3px rgba(0,0,0,.08), 0 10px 20px -10px var(--tile-glow, rgba(0,0,0,.3)); }
+.tile .tile-art .ill { filter: drop-shadow(0 8px 8px rgba(0,0,0,.22)); }
+.park-art .ill { filter: drop-shadow(0 10px 10px rgba(2,44,34,.28)); }
+/* home cards: no arrow circle any more – the text block keeps a balanced rhythm */
+.tile-text { justify-content: center; gap: 4px; }
+/* one picture size per screen type: guide = wizards */
+.welcome .wiz-art .ill { width: min(230px, 58vw, calc(30vh * var(--ar))); }
+/* full-screen steps have no bottom bar: messages appear at the top, never over the step's buttons */
+body.wizard-mode .toasts { bottom: auto; top: calc(env(safe-area-inset-top) + var(--env-h, 0px) + 12px); }
