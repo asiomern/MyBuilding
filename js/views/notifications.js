@@ -5,7 +5,7 @@ import { icon, toast } from '../ui.js';
 import { state, me } from '../state.js';
 import * as api from '../api.js';
 import { watch } from '../realtime.js';
-import { bellArt, arrowRight } from './art.js';
+import { quietBellArt, arrowRight } from './art.js';
 
 const ICONS = { comment: 'chat', request: 'tool', request_approved: 'check', request_declined: 'tool',
   issue_status: 'wrench', join_request: 'users', join_approved: 'building', announcement: 'megaphone', poll: 'poll',
@@ -32,7 +32,7 @@ export async function render(root, { isCurrent }) {
         <span class="n-ic ${IMPORTANT.includes(n.type) ? 'important' : ''}">${icon(ICONS[n.type] || 'bell')}</span>
         <span class="n-txt"><span class="n-title">${n.title}</span><time datetime="${n.created_at}">${timeAgo(n.created_at)}</time></span>
         ${n.is_read ? '' : html`<span class="new-pill">חדש</span>`}</a></li>`)}</ul>`
-      : html`<div class="empty-art still">${bellArt()}<p>אין התראות עדיין</p></div>`).s;
+      : html`<div class="empty-art still">${quietBellArt()}<p>אין התראות עדיין</p></div>`).s;
     page.querySelector('#allRead').disabled = !rows.some((r) => !r.is_read);
   };
   draw();

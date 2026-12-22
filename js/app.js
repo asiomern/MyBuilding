@@ -98,7 +98,7 @@ export async function route() {
 
   renderChrome(path);
   const root = main();
-  root.innerHTML = ''; root.className = 'main view-' + path.split('/')[1];
+  root.innerHTML = ''; root.className = 'main view-' + path.split('/')[1] + (document.body.classList.contains('wizard-mode') ? '' : ' route-in');   // soft entrance (CSS; off with reduced motion)
   window.scrollTo(0, 0);
   try {
     await r.view.render(root, { params: r.params, query, isCurrent: () => token === renderToken });

@@ -1,0 +1,116 @@
+{
+  "project": "MyBuilding V2",
+  "source": "User supplied illustrations, unchanged bytes",
+  "assets": [
+    {
+      "file": "assets/01-parking-available.webp",
+      "role": "Parking available now; baked checkmark",
+      "suggested_animation_class": "mb-art-in",
+      "width": 1024,
+      "height": 1024,
+      "format": "WebP",
+      "alpha": true,
+      "bytes": 132260,
+      "sha256": "e2a707b80cac72abc31f15862da18ea2217c474f8e4b025c2a23f1e09cbc663d"
+    },
+    {
+      "file": "assets/02-offer-parking.webp",
+      "role": "Publish a spot",
+      "suggested_animation_class": "mb-art-out",
+      "width": 1024,
+      "height": 1024,
+      "format": "WebP",
+      "alpha": true,
+      "bytes": 81176,
+      "sha256": "f63dee45f765dc96063e1ea65a29eb1b73e6745a65221146dfb4b77bbf54ac6f"
+    },
+    {
+      "file": "assets/03-find-parking.webp",
+      "role": "Browse/search parking; reserve for approved request feature",
+      "suggested_animation_class": "mb-art-search",
+      "width": 1024,
+      "height": 1024,
+      "format": "WebP",
+      "alpha": true,
+      "bytes": 98114,
+      "sha256": "abeb1ad92e94f0ff1cc12ea25a7f1d6cd4053deaef3cbaa623fde242e55e47d1"
+    },
+    {
+      "file": "assets/04-neighbor-help.webp",
+      "role": "Neighbor help",
+      "suggested_animation_class": "mb-art-lift",
+      "width": 1024,
+      "height": 1024,
+      "format": "WebP",
+      "alpha": true,
+      "bytes": 192188,
+      "sha256": "6ab15ba5d555e5276305b34db25c909741be24ab603e34c7534b16274a7b447c"
+    },
+    {
+      "file": "assets/05-give-sell.webp",
+      "role": "Give and sell",
+      "suggested_animation_class": "mb-art-pop",
+      "width": 1024,
+      "height": 1024,
+      "format": "WebP",
+      "alpha": true,
+      "bytes": 84136,
+      "sha256": "f6cee83a02e22ec00ae57a6d2148e3181635cfe18fe53cf5891aeb6dbe0a07f9"
+    },
+    {
+      "file": "assets/06-building-announcements.webp",
+      "role": "Announcements",
+      "suggested_animation_class": "mb-art-megaphone",
+      "width": 1024,
+      "height": 1024,
+      "format": "WebP",
+      "alpha": true,
+      "bytes": 146154,
+      "sha256": "375d3df41c733d5948dac13ec668bd2226be23f31835e50a87d84cbe8f7a1f6c"
+    },
+    {
+      "file": "assets/07-notifications.webp",
+      "role": "Onboarding/settings only; baked red badge",
+      "suggested_animation_class": "mb-art-bell",
+      "width": 1024,
+      "height": 1024,
+      "format": "WebP",
+      "alpha": true,
+      "bytes": 82660,
+      "sha256": "16e89dfa33f828b1cb79d2e9c92cb519b601cf69371bb7aebd08274e97b2619b"
+    },
+    {
+      "file": "assets/08-calendar.webp",
+      "role": "Date selection decoration",
+      "suggested_animation_class": "mb-art-calendar",
+      "width": 1024,
+      "height": 1024,
+      "format": "WebP",
+      "alpha": true,
+      "bytes": 71508,
+      "sha256": "f86efed220cace8d8d41095d8e4dbcf2f26cf3cfbbf7b2b671e2233a6e0020ca"
+    },
+    {
+      "file": "assets/09-clock.webp",
+      "role": "Time selection decoration",
+      "suggested_animation_class": "mb-art-clock",
+      "width": 1024,
+      "height": 1024,
+      "format": "WebP",
+      "alpha": true,
+      "bytes": 134396,
+      "sha256": "4d6595bf0f24bf32657e6de40a76165f9ebc4f5ec93c3399ed95ce46adca1379"
+    },
+    {
+      "file": "assets/10-install-app.webp",
+      "role": "Install guide and onboarding",
+      "suggested_animation_class": "mb-art-install",
+      "width": 1024,
+      "height": 1024,
+      "format": "WebP",
+      "alpha": true,
+      "bytes": 123720,
+      "sha256": "fc1d449f4c9bce32727b75274ca1204c589be591472ff9aefe0551c43051fb48"
+    }
+  ]
+}

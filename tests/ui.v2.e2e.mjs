@@ -15,7 +15,7 @@ execSync('node tools/publish-preview.mjs', { cwd: ROOT, stdio: 'ignore' });
 const SITE = join(ROOT, '.preview'), SHOTS = join(ROOT, 'tests/screenshots/v2');
 await mkdir(SHOTS, { recursive: true });
 const acc = JSON.parse(readFileSync(join(ROOT, 'secrets/test-accounts.json'), 'utf8'));
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.webp': 'image/webp' };
 const server = createServer(async (req, res) => {
   const p = decodeURIComponent(new URL(req.url, 'http://x').pathname), f = join(SITE, p === '/' ? 'index.html' : p);
   if (!f.startsWith(SITE)) return res.writeHead(403).end();
@@ -95,6 +95,23 @@ try {
   const font = await A.evaluate(() => getComputedStyle(document.body).fontFamily);
   ok(font.includes('Rubik'), `Rubik font (${font.split(',')[0]})`);
   await A.waitForTimeout(1600); await shot(A, '01-home'); await axe(A, 'home');
+  // owner's illustrations: all load; the parking picture matches the real count (01 has a baked check: only when free)
+  const ill = await A.evaluate(async () => {
+    const files = ['01-parking-available', '02-offer-parking', '03-find-parking', '04-neighbor-help', '05-give-sell', '06-building-announcements', '07-notifications', '08-calendar', '09-clock', '10-install-app'];
+    const okAll = (await Promise.all(files.flatMap((f) => [480, 800].map((w) => fetch(`assets/illustrations/${f}-${w}.webp`).then((r) => r.ok && r.headers.get('content-type')?.includes('webp')))))).every(Boolean);
+    const vis = (sel) => { const e = document.querySelector(sel); return !!e && getComputedStyle(e).display !== 'none' && e.querySelector('img')?.naturalWidth > 0; };
+    const none = /אין/.test(document.querySelector('#parkCount').textContent);
+    const tilesLoaded = [...document.querySelectorAll('.tile .ill img')].every((i) => i.naturalWidth > 0);
+    const noFocus = [...document.querySelectorAll('.ill')].every((e) => e.getAttribute('aria-hidden') === 'true' && getComputedStyle(e.querySelector('img')).pointerEvents === 'none');
+    return { okAll, none, yes: vis('.pa-yes'), no: vis('.pa-no'), tilesLoaded, noFocus };
+  });
+  ok(ill.okAll, 'all 10 illustrations (480 + 800) are served as WebP');
+  ok(ill.none ? (ill.no && !ill.yes) : (ill.yes && !ill.no), `parking picture is truthful (${ill.none ? 'none free → search picture' : 'free now → picture with check'})`);
+  ok(ill.tilesLoaded && ill.noFocus, 'service-card pictures loaded, decorative (aria-hidden, not tappable)');
+  ok(await A.evaluate(() => !document.querySelector('.bell img') && /\d|9\+/.test(document.querySelector('.bell .badge')?.textContent || '0')), 'header bell is the real icon with the live count (no picture with a baked dot)');
+  await A.emulateMedia({ reducedMotion: 'reduce' }); await A.goto(BASE + '#/s/give'); await A.waitForTimeout(700);
+  ok(await A.evaluate(() => [...document.querySelectorAll('.ill-stage')].every((e) => getComputedStyle(e).animationName === 'none')), 'reduced motion: illustrations do not move');
+  await A.emulateMedia({ reducedMotion: 'no-preference' }); await A.goto(BASE + '#/home'); await A.locator('#parkCount').filter({ hasText: /חנ/ }).waitFor();
 
   // ---- parking: one spot per screen ----
   await A.getByRole('link', { name: /לחניות הפנויות/ }).click(); await A.waitForURL(/#\/parking$/);
@@ -128,7 +145,7 @@ try {
     const r = (s) => document.querySelector(s).getBoundingClientRect();
     const box = r('.tp'), H = r('#f-h'), M = r('#f-m'), C = r('.tp-colon');
     const mid = (x) => x.left + x.width / 2;
-    return { centred: Math.abs(mid(box) - innerWidth / 2) < 6, hoursLeft: H.left < M.left, colonBetween: C.left > H.right - 2 && C.right < M.left + 2,
+    return { centred: Math.abs(mid(box) - document.documentElement.clientWidth / 2) < 6, hoursLeft: H.left < M.left, colonBetween: C.left > H.right - 2 && C.right < M.left + 2,
       sameTop: Math.abs(H.top - M.top) < 1, align: getComputedStyle(document.querySelector('#f-h')).textAlign,
       ctx: parseFloat(getComputedStyle(document.querySelector('.ctx')).fontSize) };
   });
@@ -240,7 +257,7 @@ try {
   ok((await A.locator('.pick').first().boundingBox()).width > 250, 'report screen: choices are full width (no vertical letters)');
 
   // ---- responsive: several widths + big text ----
-  const views = [[320, 640], [390, 844], [430, 932], [768, 1024], [1280, 800]];
+  const views = [[320, 640], [390, 844], [414, 896], [430, 932], [768, 1024], [1280, 800]];
   for (const [w, h] of views) {
     await A.setViewportSize({ width: w, height: h });
     for (const hash of ['#/home', '#/parking', '#/me', '#/feedback', '#/notify', '#/s/news', '#/welcome?step=1', '#/parking/new?step=0', '#/install', '#/install?dev=ios&step=0', '#/install?dev=ios&step=1', '#/install?dev=ios&step=2', '#/install?dev=ios&step=3', '#/install?dev=android&step=0', '#/install?dev=android&step=1', '#/install?dev=android&step=2', '#/install?dev=android&step=3', '#/how', '#/welcome?step=5']) {

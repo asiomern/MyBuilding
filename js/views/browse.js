@@ -28,6 +28,7 @@ export function mountBrowser(el, opts) {
   const cur = () => held || items[idx];
   const total = () => items.length + (held ? 1 : 0);
 
+  let drawn = false;
   function draw(anim = '') {
     const it = cur();
     if (!it) { el.innerHTML = opts.empty().s; opts.onDraw?.(el, null); return; }
@@ -35,13 +36,14 @@ export function mountBrowser(el, opts) {
     el.innerHTML = html`
       <div class="brz">
         <p class="brz-pos" tabindex="-1" aria-live="polite">${noun} ${p + 1} מתוך ${n}</p>
-        <article class="brz-item ${anim}">${opts.item(it, { gone: !!held, others: items.length })}</article>
+        <article class="brz-item ${anim} ${drawn && !anim ? 'still' : ''}">${opts.item(it, { gone: !!held, others: items.length })}</article>
         ${n > 1 ? html`<nav class="brz-nav" aria-label="מעבר בין ${opts.plural || 'פריטים'}">
           <button class="btn brz-prev" data-nav="-1" ${p <= 0 ? 'disabled' : ''}>${arrowRight()} <span>${opts.prevLabel || 'הקודם'}</span></button>
           <button class="btn brz-next ${held ? 'primary' : ''}" data-nav="1" ${p >= n - 1 ? 'disabled' : ''}><span>${opts.nextLabel || 'הבא'}</span> ${arrowLeft()}</button>
         </nav>` : ''}
       </div>`.s;
     el.querySelectorAll('[data-nav]').forEach((b) => b.addEventListener('click', () => move(+b.dataset.nav)));
+    drawn = true;
     opts.onDraw?.(el, it);
   }
 

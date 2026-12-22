@@ -1,10 +1,10 @@
 // V2 "איך משתמשים?": the welcome guide again, installing to the home screen, notifications, and one card per service.
 import { html } from '../lib/format.js';
-import { parkingArt, helpArt, giveArt, newsArt, phoneArt, bellArt, buildingArt, arrowLeft } from './art.js';
+import { findArt, offerArt, helpArt, giveArt, newsArt, phoneArt, bellArt, buildingArt, arrowLeft } from './art.js';
 
 const CARDS = [
-  [parkingArt, 'מצאתם חניה פנויה?', 'בבית רואים מיד כמה חניות פנויות. לוחצים "לחניות הפנויות", ואז "אני רוצה את החניה". זהו, החניה שלכם.'],
-  [parkingArt, 'יש לכם חניה פנויה?', 'לוחצים "יש לי חניה פנויה", בוחרים יום, משעה ועד שעה, ומפרסמים. השכנים רואים אותה מיד.'],
+  [findArt, 'מצאתם חניה פנויה?', 'בבית רואים מיד כמה חניות פנויות. לוחצים "לחניות הפנויות", ואז "אני רוצה את החניה". זהו, החניה שלכם.'],
+  [offerArt, 'יש לכם חניה פנויה?', 'לוחצים "יש לי חניה פנויה", בוחרים יום, משעה ועד שעה, ומפרסמים. השכנים רואים אותה מיד.'],
   [helpArt, 'עזרה בין שכנים', 'צריכים עזרה עם חבילה, או לשאול כלי? מבקשים מהשכנים.'],
   [giveArt, 'מסירה ומכירה', 'חפץ שכבר לא צריך? מוסרים או מוכרים לשכנים.'],
   [newsArt, 'הודעות הבניין', 'הודעות מהוועד ומהשכנים. הודעה רשמית של הוועד מסומנת בבירור.'],

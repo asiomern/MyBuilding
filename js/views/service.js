@@ -44,7 +44,7 @@ export async function render(root, { params, query, isCurrent }) {
     const mine = p.author_id === me();
     const official = p.kind === 'announcement';
     return html`
-      ${p.image_paths?.length ? gallery(p.image_paths.slice(0, 1), 'brz-img') : html`<div class="brz-art">${s.art('still')}</div>`}
+      ${p.image_paths?.length ? gallery(p.image_paths.slice(0, 1), 'brz-img') : html`<div class="brz-art">${s.art()}</div>`}
       ${official ? html`<p class="official">${icon('shield')} הודעה רשמית מהוועד</p>` : ''}
       ${p.pinned && !official ? html`<p class="official soft">${icon('megaphone')} הודעה נעוצה</p>` : ''}
       ${key === 'help' ? html`<p class="kind-chip">${p.kind === 'lend' ? 'השאלת חפץ' : 'בקשת עזרה'}</p>` : ''}
@@ -63,7 +63,7 @@ export async function render(root, { params, query, isCurrent }) {
     items: list(), noun: s.noun, plural: s.plural, startId: query.id,
     nextLabel: s.next, prevLabel: s.prev, item,
     isActionable: (p) => key === 'news' || OPEN.includes(p.status),
-    empty: () => html`<div class="empty-art">${s.art('still')}<p>${s.empty}</p></div>`,
+    empty: () => html`<div class="empty-art">${s.art()}<p>${s.empty}</p></div>`,
     onDraw: (el) => {
       hydrateImages(el);
       el.querySelector('[data-close]')?.addEventListener('click', async (e) => {

@@ -1,0 +1,176 @@
+/* MyBuilding V2 – design layer 3: the owner's 3D illustrations.
+   Signature: "pop-out" toy cards. Saturated soft gradients, a light rim on top, a darker rim below,
+   coloured glow shadows, and big 3D pictures that rise out of the card edge. Calm stages on inner screens.
+   Loaded after v2.css. Motion: transform/opacity only, once per entry, off with prefers-reduced-motion. */
+
+:root {
+  --emerald-1: #10b981; --emerald-2: #059669; --emerald-3: #047857; --emerald-4: #065f53;
+  --toy-rim: inset 0 1.5px 0 rgba(255,255,255,.45), inset 0 -4px 0 rgba(0,0,0,.13);
+  --ease-out: cubic-bezier(.2,.75,.3,1);
+  --ease-spring: cubic-bezier(.3,1.35,.5,1);
+}
+
+/* ================= illustrations (js/views/illus.js) ================= */
+.ill { display: block; position: relative; aspect-ratio: var(--ar); height: auto; isolation: isolate; }
+.ill-stage { position: relative; display: block; width: 100%; height: 100%; transform-origin: 50% 88%; will-change: auto; }
+.ill-layer { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; user-select: none; -webkit-user-drag: none; }
+.ill-part { position: absolute; inset: 0; }                       /* future separately animated parts */
+.ill-shadow { position: absolute; z-index: -1; left: 22%; right: 22%; bottom: 0; height: 8%; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(30,20,10,.22), rgba(30,20,10,0)); opacity: 0; }
+.ill-bell .ill-shadow, .ill-install .ill-shadow { opacity: 1; }
+.ill-fx { position: absolute; inset: 0; pointer-events: none; }
+.ill-fx i { position: absolute; left: var(--x); top: var(--y); width: var(--s); height: var(--s); margin: calc(var(--s) / -2);
+  background: #fff7c7; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); opacity: 0;
+  filter: drop-shadow(0 0 3px rgba(255,236,150,.9)); }
+
+/* entrance per meaning – plays when the picture has loaded (.ready) */
+.ill.ready .ill-stage { animation: var(--ill-anim, illIn) var(--ill-dur, 640ms) var(--ill-ease, var(--ease-out)) both; }
+.ill.ready .ill-fx i { animation: twinkle 900ms ease-out calc(var(--ill-dur, 640ms) - 120ms + var(--d)) both; }
+.ill.ready .ill-shadow { animation: var(--sh-anim, none) var(--ill-dur, 640ms) var(--ease-out) both; }
+.m-park   { --ill-anim: illPark;   --ill-dur: 760ms; }
+.m-offer  { --ill-anim: illOffer;  --ill-dur: 700ms; }
+.m-search { --ill-anim: illSearch; --ill-dur: 720ms; }
+.m-lift   { --ill-anim: illLift;   --ill-dur: 680ms; }
+.m-pop    { --ill-anim: illPop;    --ill-dur: 600ms; --ill-ease: var(--ease-spring); }
+.m-mega   { --ill-anim: illMega;   --ill-dur: 760ms; }
+.m-ring   { --ill-anim: illRing;   --ill-dur: 900ms; --sh-anim: shRing; }
+.m-ring .ill-stage { transform-origin: 50% 12%; }
+.m-flip   { --ill-anim: illFlip;   --ill-dur: 680ms; }
+.m-flip .ill-stage { transform-origin: 50% 80%; }
+.m-tick   { --ill-anim: illTick;   --ill-dur: 680ms; }
+.m-tick .ill-stage { transform-origin: 50% 55%; }
+.m-rise   { --ill-anim: illRise;   --ill-dur: 720ms; --sh-anim: shRise; }
+.m-mega .ill-stage { transform-origin: 30% 80%; }
+
+@keyframes illIn     { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
+/* parking: drives in from the side and settles on its suspension */
+@keyframes illPark   { 0% { opacity: 0; transform: translateX(-26px) scale(.96); } 55% { opacity: 1; transform: translateX(4px) scale(1.01); }
+                       75% { transform: translateX(-1px) translateY(1px) scaleY(.985); } 100% { opacity: 1; transform: none; } }
+/* offering: slides outward (giving the space away) and settles */
+@keyframes illOffer  { 0% { opacity: 0; transform: translateX(-14px) scale(.95); } 65% { opacity: 1; transform: translateX(7px) scale(1.015); } 100% { transform: none; } }
+/* searching: a looking-around tilt */
+@keyframes illSearch { 0% { opacity: 0; transform: rotate(-4deg) scale(.94); } 45% { opacity: 1; transform: rotate(3deg) scale(1.02); }
+                       75% { transform: rotate(-1.2deg); } 100% { transform: none; } }
+/* help: warm lift and settle */
+@keyframes illLift   { 0% { opacity: 0; transform: translateY(14px) scale(.97); } 60% { opacity: 1; transform: translateY(-5px); } 100% { transform: none; } }
+/* give: the box pops into view */
+@keyframes illPop    { 0% { opacity: 0; transform: scale(.86) translateY(8px); } 70% { opacity: 1; transform: scale(1.04) translateY(-2px); } 100% { transform: none; } }
+/* announcement: one megaphone "call" */
+@keyframes illMega   { 0% { opacity: 0; transform: rotate(-7deg) scale(.95); } 40% { opacity: 1; transform: rotate(4deg) scale(1.03); }
+                       65% { transform: rotate(-1.5deg); } 100% { transform: none; } }
+/* bell: one gentle ring */
+@keyframes illRing   { 0% { opacity: 0; transform: translateY(-6px); } 15% { opacity: 1; transform: none; } 30% { transform: rotate(9deg); }
+                       47% { transform: rotate(-7deg); } 63% { transform: rotate(4deg); } 80% { transform: rotate(-2deg); } 100% { transform: none; } }
+@keyframes shRing    { 30% { transform: translateX(6%); } 47% { transform: translateX(-5%); } 100% { transform: none; } }
+/* calendar: a page-flip tilt */
+@keyframes illFlip   { 0% { opacity: 0; transform: perspective(600px) rotateX(-22deg) scale(.95); } 65% { opacity: 1; transform: perspective(600px) rotateX(5deg); } 100% { transform: none; } }
+/* clock: a small "tick" tilt */
+@keyframes illTick   { 0% { opacity: 0; transform: rotate(-8deg) scale(.94); } 50% { opacity: 1; transform: rotate(3deg) scale(1.02); } 72% { transform: rotate(-1deg); } 100% { transform: none; } }
+/* install: rises up onto the home screen */
+@keyframes illRise   { 0% { opacity: 0; transform: translateY(22px) scale(.95); } 70% { opacity: 1; transform: translateY(-4px) scale(1.01); } 100% { transform: none; } }
+@keyframes shRise    { 0% { opacity: 0; transform: scale(.6); } 100% { opacity: 1; transform: none; } }
+@keyframes twinkle   { 0% { opacity: 0; transform: scale(.2) rotate(0); } 40% { opacity: 1; transform: scale(1.15) rotate(25deg); } 100% { opacity: 0; transform: scale(.6) rotate(45deg); } }
+
+/* ================= home ================= */
+.park-card { overflow: visible; margin-top: 26px; padding: 16px 18px 18px; border-radius: 30px;
+  background: radial-gradient(110% 90% at 0% 0%, rgba(255,255,255,.20), rgba(255,255,255,0) 55%),
+              linear-gradient(155deg, var(--emerald-1) 0%, var(--emerald-2) 35%, var(--emerald-3) 75%, var(--emerald-4) 100%);
+  box-shadow: var(--toy-rim), 0 2px 4px rgba(4,80,60,.18), 0 18px 34px -8px rgba(4,120,87,.45); }
+.park-card::before { display: none; }
+.park-top { align-items: flex-end; gap: 4px; margin-bottom: 14px; min-height: 130px; }
+.park-top .park-count { align-self: center; flex: 1 1 44%; font-size: 1.25rem; }
+.park-top .park-count b { font-size: 3rem; line-height: 1; letter-spacing: -.02em; text-shadow: 0 2px 0 rgba(0,0,0,.12); }
+.park-art { position: relative; flex: 0 0 56%; max-width: 270px; margin: -52px -10px -4px 0; }
+.park-art .ill { width: 100%; filter: drop-shadow(0 14px 14px rgba(2,44,34,.35)); }
+.park-card.none .pa-yes, .park-card:not(.none) .pa-no { display: none; }
+.park-card.loading .park-art .ill { visibility: hidden; }
+.park-card .btn.white { color: var(--emerald-4); }
+@media (max-width: 360px) {
+  .park-top { flex-direction: row; align-items: flex-end; } .park-top .park-count { text-align: start; font-size: 1.1rem; }
+  .park-top .park-count b { font-size: 2.5rem; } .park-art { width: auto; margin: -44px -8px -4px 0; flex-basis: 54%; }
+}
+:root.big-text .park-top { flex-direction: column-reverse; align-items: stretch; }
+:root.big-text .park-art { width: 66%; flex-basis: auto; margin: -50px auto -2px; }
+
+.tiles { gap: 18px; margin: 22px 0 18px; }
+.tile { overflow: visible; min-height: 132px; padding: 18px 20px; border-radius: 28px; margin-top: 8px;
+  box-shadow: var(--toy-rim), 0 2px 4px rgba(0,0,0,.08), 0 16px 28px -10px var(--tile-glow, rgba(0,0,0,.3)); }
+.tile::after { border-radius: inherit; }
+.tile.help { background: radial-gradient(120% 100% at 0% 100%, rgba(125,170,255,.55), rgba(125,170,255,0) 60%), linear-gradient(250deg, #1e3fae 0%, #1d4ed8 55%, #2f62e8 100%); --tile-glow: rgba(29,78,216,.55); }
+.tile.give { background: radial-gradient(120% 100% at 0% 100%, rgba(255,190,110,.5), rgba(255,190,110,0) 60%), linear-gradient(250deg, #a8380a 0%, #c2410c 55%, #d4581a 100%); --tile-glow: rgba(194,65,12,.55); }
+.tile.news { background: radial-gradient(120% 100% at 0% 100%, rgba(255,140,170,.5), rgba(255,140,170,0) 60%), linear-gradient(250deg, #a00e33 0%, #be123c 55%, #d42a55 100%); --tile-glow: rgba(190,18,60,.55); }
+.tile-text { padding-block: 2px; }
+.tile-text > span { font-size: 1.2rem; }
+.tile-art { width: 46%; max-width: 190px; margin: -40px -6px -14px -10px; align-self: flex-end; }
+.tile .tile-art .ill { width: 100%; filter: drop-shadow(0 12px 12px rgba(0,0,0,.28)); }
+.tile.help .tile-art { width: 40%; margin-top: -54px; }
+@media (max-width: 360px) { .tile-art { width: 44%; margin-top: -30px; } .tile.help .tile-art { width: 38%; margin-top: -42px; } }
+:root.big-text .tile-art { width: 38%; }
+
+/* ================= inner screens: illustration on a soft stage ================= */
+.wiz-art { --stage: #e6f6f0; margin: 2px 0 6px; padding: 6px 0 4px; }
+.wiz-art::before { width: min(250px, 66vw); background: radial-gradient(circle at 50% 45%, var(--stage) 0%, rgba(255,255,255,.0) 68%); }
+.wiz-art:has(.ill-help) { --stage: #e3ebff; } .wiz-art:has(.ill-give) { --stage: #ffeadb; } .wiz-art:has(.ill-news) { --stage: #ffe3ea; }
+.wiz-art:has(.ill-bell) { --stage: #fff1cc; } .wiz-art:has(.ill-install) { --stage: #e4efff; } .wiz-art:has(.ill-calendar) { --stage: #ffe6e3; }
+.wiz-art .ill { height: auto; width: min(230px, 58vw, calc(30vh * var(--ar))); }
+.welcome .wiz-art .ill { width: min(270px, 68vw, calc(34vh * var(--ar))); }
+.wiz:has(.tp) .wiz-art .ill { width: min(150px, 40vw, calc(17vh * var(--ar))); }   /* time screens: the numbers matter most */
+.wiz:has(.big-input) .wiz-art .ill { width: min(200px, 52vw, calc(24vh * var(--ar))); }
+.done .ill { width: min(230px, 62vw); margin: 0 auto 12px; }
+.brz-art .ill, .spot-hero .ill { width: min(220px, 60vw); margin-inline: auto; }
+.spot-hero { align-items: center; }
+.spot-hero .ill { width: min(190px, 52%); }
+.empty-art .ill { width: min(200px, 56vw); margin: 0 auto 6px; }
+.how-big .ill, .how-card .ill { width: 92px; flex: none; }
+.nt-status .ill { width: 150px; margin: 0 auto; }
+.ins-pic .ill { width: min(190px, 52vw); }
+
+/* ================= surfaces & controls ================= */
+.card, .pick, .how-big, .how-card, .notice-line, .brz-item, .spot-facts {
+  border-radius: 24px; box-shadow: inset 0 1px 0 #fff, 0 1px 2px rgba(60,40,10,.06), 0 12px 26px -12px rgba(60,40,10,.22); }
+.pick { border-width: 3px; transition: transform .12s ease, border-color .2s, background-color .2s; }
+.pick[aria-checked="true"] { border-color: var(--emerald-2); background: linear-gradient(180deg, #f1fbf7, #e4f6ef); }
+.pick[aria-checked="true"] .tick { background: linear-gradient(180deg, var(--emerald-1), var(--emerald-3)); border-color: transparent; animation: tickPop .32s var(--ease-spring); }
+@keyframes tickPop { from { transform: scale(.6); } to { transform: none; } }
+.btn.primary { background: linear-gradient(180deg, #14a37f 0%, var(--emerald-3) 100%); box-shadow: var(--toy-rim), 0 10px 20px -8px rgba(4,120,87,.6); }
+.btn.primary:hover { background: linear-gradient(180deg, #119573 0%, #046c50 100%); }
+.btn.white { box-shadow: inset 0 -3px 0 rgba(0,0,0,.08), 0 8px 18px -8px rgba(0,0,0,.35); }
+.btn.soft { box-shadow: inset 0 -2px 0 rgba(0,0,0,.06); }
+/* press feedback: everything tappable sinks a little */
+.btn, .tile, .pick, .how-big, .tab, .bell, .avatar-link, .row, .brz-nav .btn { transition: transform .12s ease, box-shadow .12s ease, filter .12s; }
+.btn:active:not(:disabled), .pick:active, .how-big:active, .bell:active, .avatar-link:active { transform: translateY(2px) scale(.985); filter: brightness(.97); }
+.tile:active { transform: translateY(2px) scale(.99); }
+.tab:active .ic { transform: scale(.9); }
+
+/* bottom bar: floating pill look, same three items */
+.tabbar { margin: 0 10px calc(8px + env(safe-area-inset-bottom)); border-radius: 26px; bottom: 0; padding-bottom: 0;
+  box-shadow: 0 1px 0 rgba(255,255,255,.9) inset, 0 10px 30px -6px rgba(60,40,10,.28); }
+.tab.active .ic { background: linear-gradient(180deg, #d9f5ea, #c4ecdd); }
+
+/* ================= screen transitions ================= */
+.main.route-in > * { animation: routeIn .34s var(--ease-out) both; }
+.main.route-in > *:nth-child(2) { animation-delay: 40ms; } .main.route-in > *:nth-child(3) { animation-delay: 80ms; } .main.route-in > *:nth-child(n+4) { animation-delay: 110ms; }
+@keyframes routeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.wiz-enter { animation: wizIn3 .38s var(--ease-out) both; } .wiz-back-enter { animation: wizBack3 .38s var(--ease-out) both; }
+@keyframes wizIn3 { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
+@keyframes wizBack3 { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+.wiz-dots i { transition: width .3s var(--ease-out), background-color .3s; }
+
+/* ================= reduced motion & "still" ================= */
+.still .ill-stage, .still .ill-fx i, .still .ill-shadow, .ill.still .ill-stage { animation: none !important; }
+.still .ill-fx i { opacity: 0 !important; }
+@media (prefers-reduced-motion: reduce) {
+  .ill-stage, .ill-fx i, .ill-shadow, .main.route-in > *, .wiz-enter, .wiz-back-enter, .pick .tick { animation: none !important; }
+  .ill-fx i { opacity: 0 !important; }
+  .btn, .tile, .pick, .how-big, .tab, .bell, .avatar-link { transition: none !important; }
+  .btn:active, .tile:active, .pick:active, .how-big:active { transform: none !important; }
+}
+
+/* bottom bar: labels never wrap (big text too); page leaves room for the floating bar */
+.tab, .tab span { white-space: nowrap; }
+:root.big-text .tab { font-size: 14.5px; }
+body:not(.signed-out):not(.wizard-mode) { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 30px); }
+/* browse: the picture never pushes the item's action far down */
+.brz-art .ill { width: min(220px, 60vw, calc(24vh * var(--ar))); }
+.spot-hero .ill { width: min(190px, 52%, calc(22vh * var(--ar))); }
+.empty-art .ill { width: min(200px, 56vw, calc(26vh * var(--ar))); }

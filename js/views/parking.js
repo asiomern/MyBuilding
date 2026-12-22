@@ -7,7 +7,7 @@ import { icon, toast } from '../ui.js';
 import { state, me, memberName, memberApt } from '../state.js';
 import * as api from '../api.js';
 import { watch, watchDeletes } from '../realtime.js';
-import { parkingArt, successArt, arrowLeft, arrowRight } from './art.js';
+import { findArt, successArt, arrowLeft, arrowRight } from './art.js';
 import { mountBrowser } from './browse.js';
 
 export const spotNum = (label) => (label.match(/\d+/)?.[0] || label).slice(0, 6);
@@ -39,7 +39,7 @@ export async function render(root, { isCurrent, query }) {
     const takenByMe = o.requested_by === me() && o.status === 'booked';
     return html`
       <div class="spot-hero">
-        ${parkingArt('still')}
+        ${findArt()}
         <p class="spot-big"><small>חניה</small><b>${spotNum(o.spot_label)}</b></p>
       </div>
       <dl class="spot-facts">
@@ -59,7 +59,7 @@ export async function render(root, { isCurrent, query }) {
     items: list(), noun: 'חניה', plural: 'חניות', startId: query.id,
     nextLabel: 'החניה הבאה', prevLabel: 'החניה הקודמת',
     item,
-    empty: () => html`<div class="empty-art">${parkingArt('still', { check: false })}<p>אין כרגע חניות פנויות</p>
+    empty: () => html`<div class="empty-art">${findArt()}<p>אין כרגע חניות פנויות</p>
       <p class="muted">כששכן יפרסם חניה, היא תופיע כאן מיד.</p></div>`,
     onDraw: (el) => el.querySelector('[data-take]')?.addEventListener('click', take),
   });

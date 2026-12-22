@@ -5,7 +5,7 @@ import { html, friendlyError } from '../lib/format.js';
 import { hhmm, ddmm, dayName, durationText, at, nextQuarter, pad, timeValueText, MAX_AHEAD_MS } from '../lib/time.js';
 import { icon } from '../ui.js';
 import * as api from '../api.js';
-import { parkingArt, calendarArt, clockArt, arrowLeft, arrowRight } from './art.js';
+import { offerArt, calendarArt, clockArt, arrowLeft, arrowRight } from './art.js';
 import { go } from '../app.js';
 
 const KEY = 'v2.parkingDraft';
@@ -54,7 +54,7 @@ export async function render(root, { query }) {
   const draw = () => {
     let out;
     if (name === 'spot') {
-      out = frame('איזו חניה?', parkingArt('still'), html`
+      out = frame('איזו חניה?', offerArt(), html`
         <label class="sr-only" for="spotIn">מספר החניה</label>
         <input class="big-input" id="spotIn" inputmode="numeric" maxlength="20" placeholder="למשל: 12" value="${d.spot.replace(/^חניה /, '')}">
         <p class="hint">המספר יישמר לפעם הבאה</p>`, cont('המשך', !d.spot));
@@ -175,7 +175,7 @@ export async function render(root, { query }) {
   }
 
   function success(s, e) {
-    root.innerHTML = html`<section class="done wiz-enter">${parkingArt()}
+    root.innerHTML = html`<section class="done wiz-enter">${offerArt()}
       <h1 tabindex="-1">החניה שלך פורסמה בהצלחה!</h1>
       <p><b>${d.spot}</b> · ${dayName(s)}, ${hhmm(s)} עד ${hhmm(e)}</p>
       <p class="muted">השכנים כבר רואים אותה ויכולים לתפוס אותה.</p>

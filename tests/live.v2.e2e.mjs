@@ -71,7 +71,11 @@ try {
     const p = await (await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: 'he-IL' })).newPage();
     await p.goto(BASE + '#/login'); await p.getByLabel('אימייל').fill(acc.users[key].email); await p.getByLabel('סיסמה').fill(acc.password);
     await p.locator('form').getByRole('button', { name: 'כניסה' }).click();
-    await p.locator('.park-card, .tour').first().waitFor({ timeout: 20000 });
+    await p.locator('.park-card, .tour, .welcome').first().waitFor({ timeout: 20000 });
+    if (await p.locator('.welcome').count()) {   // V2 guide: skip only in this browser (never mark the fictional account on the server)
+      await p.evaluate(() => { const k = Object.keys(localStorage).find((x) => /^sb-.*-auth-token$/.test(x)); const uid = k && JSON.parse(localStorage.getItem(k))?.user?.id; if (uid) localStorage.setItem('mybuilding.onboardedV2', uid); });
+      await p.goto(BASE + '#/home'); await p.locator('.park-card').waitFor({ timeout: 20000 });
+    }
     if (await p.locator('.tour').count()) { await p.getByRole('button', { name: 'דילוג' }).click(); await p.locator('.park-card').waitFor(); }
     return p;
   };
