@@ -4,7 +4,7 @@ import { hhmm, dayName, remainingText, isSoon } from '../lib/time.js';
 import { icon } from '../ui.js';
 import { state, me, memberName } from '../state.js';
 import * as api from '../api.js';
-import { watch, watchDeletes } from '../realtime.js';
+import { watch, watchDeletes, onResume } from '../realtime.js';
 import { parkingArt, findArt, neutralParkingArt, helpArt, giveArt, newsArt, buildingArt, avatarArt, arrowLeft } from './art.js';
 
 const firstName = (n) => (n || '').trim().split(/\s+/)[0] || '';
@@ -85,5 +85,6 @@ export async function render(root, { isCurrent }) {
   const f = `building_id=eq.${state.building.id}`;
   watch('parking_offers', f, () => sync(), '*', () => sync('parking')); watchDeletes('parking_offers', () => sync());   // on subscribe: only re-check parking (closes the gap, no duplicate posts request)
   watch('posts', f, sync, '*'); watchDeletes('posts', sync);
+  onResume(() => sync());
   const tick = setInterval(() => (isCurrent() ? draw() : clearInterval(tick)), 60000);   // countdown, once a minute
 }

@@ -81,5 +81,40 @@ for (const cold of [true, false]) {
   out[cold ? 'cold' : 'warm'] = Object.fromEntries(keys.map((k) => [k, med(runs, k)]));
   out[cold ? 'coldDup' : 'warmDup'] = runs[0].dupList;
 }
+// moving between screens (cache warm): time from the tap to the screen's structure, and to its real data
+const NAV = [['#/parking', '.v2-head, .brz-head, h1', '.brz, .empty-art'], ['#/home', '.park-card', '#parkCount b, .park-card.none:not(.loading)'],
+  ['#/s/help', 'h1', '.brz, .empty-art'], ['#/home', '.park-card', '#parkCount b, .park-card.none:not(.loading)'], ['#/me', '.menu', '.menu'], ['#/profile', '#memberForm', '#memberForm'],
+  ['#/notifications', '#nf', '#nf #list > *'], ['#/how', '.how-big', '.how-big'], ['#/parking/mine', '#pm', '#pm .empty-art, #pm .btn, #pm .card'], ['#/parking/new', '.wiz', '.wiz'], ['#/home', '.park-card', '#parkCount b, .park-card.none:not(.loading)']];
+const navRuns = [];
+for (let run = 0; run < 2; run++) {
+  await page.goto(BASE + '?nav=' + Date.now() + '#/home'); await page.locator('.park-card:not(.loading)').waitFor({ timeout: 30000 }); await page.waitForTimeout(2500);
+  const r = {};
+  for (const [hash, structure, data] of NAV) {
+    const t = await page.evaluate(async ([hash, structure, data]) => {
+      const t0 = performance.now(); location.hash = hash; let ts = null, td = null;
+      while (performance.now() - t0 < 15000 && (ts === null || td === null)) {
+        await new Promise((res) => requestAnimationFrame(res));
+        if (ts === null && document.querySelector(structure)) ts = performance.now() - t0;
+        if (td === null && document.querySelector(data)) td = performance.now() - t0;
+      }
+      return [Math.round(ts), Math.round(td)];
+    }, [hash, structure, data]);
+    r[hash + (r[hash] ? '·again' : '')] = t;
+    await page.waitForTimeout(400);
+  }
+  navRuns.push(r);
+}
+out.nav = Object.fromEntries(Object.keys(navRuns[0]).map((k) => [k, navRuns.map((x) => x[k]).sort((a, b) => a[1] - b[1])[0]]));
+// back from the background (simulated visibility change after the app was hidden): time until the home screen re-read its real data
+await page.goto(BASE + '?bg=' + Date.now() + '#/home'); await page.locator('.park-card:not(.loading)').waitFor({ timeout: 30000 }); await page.waitForTimeout(1500);
+out.resume = await page.evaluate(async () => {
+  const setVis = (v) => { Object.defineProperty(document, 'visibilityState', { value: v, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); };
+  setVis('hidden');
+  const realNow = Date.now; Date.now = () => realNow() + 60000;   // as if a minute passed in the background
+  const before = performance.getEntriesByType('resource').filter((e) => e.name.includes('parking_offers')).length;
+  const t0 = performance.now(); setVis('visible'); Date.now = realNow;
+  while (performance.now() - t0 < 15000) { await new Promise((r) => setTimeout(r, 20)); if (performance.getEntriesByType('resource').filter((e) => e.name.includes('parking_offers')).length > before) return { refreshedAfterMs: Math.round(performance.now() - t0), screenStayed: !!document.querySelector('.park-card:not(.loading)') }; }
+  return { refreshedAfterMs: null, screenStayed: !!document.querySelector('.park-card:not(.loading)') };
+});
 console.log(JSON.stringify(out, null, 1));
 await browser.close();

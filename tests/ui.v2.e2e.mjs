@@ -65,6 +65,7 @@ const layout = (page) => page.evaluate(() => {
   if (document.documentElement.scrollWidth > innerWidth + 1) out.push(`horizontal overflow ${document.documentElement.scrollWidth}>${innerWidth}`);
   for (const el of document.querySelectorAll('#main *, #topbar *, #tabbar *')) {
     if (!el.childNodes.length || ![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim().length > 3)) continue;
+    if (el.closest('.sr-only')) continue;   // screen-reader-only text is visually hidden on purpose
     const r = el.getBoundingClientRect(); if (!r.width || !r.height) continue;
     const lh = parseFloat(getComputedStyle(el).lineHeight) || 24;
     if (r.width < 40 && r.height > lh * 3.5) out.push('vertical text: ' + el.textContent.trim().slice(0, 20));
@@ -90,12 +91,22 @@ try {
   ok(!(await A.locator('#topbar a[href="#/home"], .top-title:visible').count()), 'header has no clickable title');
   const bell = await A.locator('.bell').boundingBox(), h1 = await A.locator('.v2-hello h1').boundingBox();
   ok(bell && h1 && (bell.x + bell.width <= h1.x + 2 || bell.x >= h1.x + h1.width - 2 || bell.y >= h1.y + h1.height), 'bell does not cover the greeting');
-  await A.evaluate(() => scrollTo(0, 400)); await A.waitForTimeout(350);
-  ok(await A.evaluate(() => { const b = document.querySelector('.bell').getBoundingClientRect(); return b.bottom <= 0 || getComputedStyle(document.getElementById('topbar')).opacity === '0'; }), 'bell steps aside while scrolling down (does not cover text or pictures)');
-  await A.evaluate(() => scrollTo(0, Math.max(0, scrollY - 150))); await A.waitForTimeout(350);
+  // the bell is part of the top of the screen: it scrolls with the page and never floats over cards or text
+  const overlapsWhileScrolling = await A.evaluate(async () => {
+    const hits = [];
+    for (const y of [120, 300, 600]) {
+      scrollTo(0, y); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const b = document.querySelector('.bell').getBoundingClientRect(); if (b.bottom <= 0) continue;
+      for (const el of document.querySelectorAll('#main .park-card, #main .tile, #main h1, #main p, #main .btn')) {
+        const r = el.getBoundingClientRect(); if (r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top && el.offsetParent) hits.push(el.className || el.tagName);
+      }
+    }
+    scrollTo(0, 0); return hits;
+  });
+  ok(!overlapsWhileScrolling.length, `bell never covers cards, text or buttons while scrolling${overlapsWhileScrolling.length ? ': ' + overlapsWhileScrolling.slice(0, 3).join(', ') : ''}`);
+  await A.waitForTimeout(200);
   const bell2 = await A.locator('.bell').boundingBox();
-  ok(Math.abs(bell2.y - bell.y) < 2 && bell2.y >= 0, 'bell comes back, fixed and fully visible, on scroll up');
-  await A.evaluate(() => scrollTo(0, 0)); await A.waitForTimeout(300);
+  ok(Math.abs(bell2.y - bell.y) < 2, 'bell back in its place at the top');
   await A.evaluate(() => scrollTo(0, 0));
   const font = await A.evaluate(() => getComputedStyle(document.body).fontFamily);
   ok(font.includes('Rubik'), `Rubik font (${font.split(',')[0]})`);
@@ -221,8 +232,11 @@ try {
   const target = ids.find(([, l]) => /12/.test(l)) || ids[0];
   await N.goto(BASE + '#/parking?id=' + target[0]); await N.locator(`[data-take="${target[0]}"]`).waitFor();
   const posBefore = await N.locator('.brz-pos').innerText();
-  await V.goto(BASE + '#/parking?id=' + target[0]); await V.locator(`[data-take="${target[0]}"]`).click();
+  await V.goto(BASE + '#/parking?id=' + target[0]); await V.locator(`[data-take="${target[0]}"]`).waitFor();
+  let takeCalls = 0; V.on('request', (q) => { if (/\/rpc\/.*(reserve|take|book)/i.test(q.url())) takeCalls++; });
+  await V.locator(`[data-take="${target[0]}"]`).dblclick();   // an excited double tap
   await V.getByRole('heading', { name: 'החניה שלך!' }).waitFor({ timeout: 10000 }); ok(true, 'Avi takes it in one tap');
+  ok(takeCalls === 1, `a quick double tap sends the request once (${takeCalls})`);
   await V.waitForTimeout(1200); await shot(V, '08-taken');
   const gone = await N.locator('.gone-box').waitFor({ timeout: 12000 }).then(() => true, () => false);
   ok(gone, 'Noa (same spot on screen) is told clearly that it was taken, without refreshing');
@@ -295,6 +309,7 @@ try {
   await A.goto(BASE + '#/feedback'); await A.locator('.pick').first().waitFor();
   ok((await A.locator('.pick').first().boundingBox()).width > 250, 'report screen: choices are full width (no vertical letters)');
 
+  const openFullV9 = async (hash, sel) => { await A.goto(BASE + '?o=' + Date.now() + hash); await A.waitForFunction(() => !document.getElementById('boot'), null, { timeout: 10000 }).catch(() => {}); await A.locator(sel).first().waitFor({ timeout: 10000 }).catch(() => {}); };
   // ---- v9: start screen, instant structure, truthful loading, errors, retired screens, touch, comfort ----
   await A.setViewportSize({ width: 414, height: 896 });
   await A.route('**/rest/v1/**', async (r) => { await new Promise((res) => setTimeout(res, 1200)); r.continue().catch(() => {}); });   // slow server → the start screen stays long enough to photograph
@@ -342,6 +357,23 @@ try {
   await A.waitForFunction(() => [...document.querySelectorAll('#lateTest .ill-pimg')].every((i) => i.complete), null, { timeout: 12000 }).catch(() => {}); await A.waitForTimeout(300);
   ok(await A.evaluate(() => { const e = document.querySelector('#lateTest .ill-scene'); return e.classList.contains('mode-flat') && !e.classList.contains('mode-layers') && [...e.querySelectorAll('.ill-pimg')].every((i) => i.complete); }), 'when the late layers arrive, the picture does not swap or replay');
   await A.evaluate(() => document.getElementById('lateTest').remove());
+  // keyboard open → the bottom bar steps aside (never covers the field or its button)
+  await openFullV9('#/feedback', 'textarea');
+  await A.locator('textarea').first().focus(); await A.waitForTimeout(150);
+  const kb = await A.evaluate(() => getComputedStyle(document.querySelector('.tabbar')).display);
+  await A.locator('textarea').first().blur(); await A.waitForTimeout(150);
+  ok(kb === 'none' && await A.evaluate(() => getComputedStyle(document.querySelector('.tabbar')).display) !== 'none', 'typing: the bottom bar hides while the keyboard is up and returns after');
+  // back from the background: the screen re-reads its real data in place (no redraw)
+  await openFullV9('#/home', '.park-card:not(.loading)'); await A.waitForTimeout(800);
+  const resumed = await A.evaluate(async () => {
+    const setVis = (v) => { Object.defineProperty(document, 'visibilityState', { value: v, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); };
+    const card = document.querySelector('.park-card'); setVis('hidden'); const real = Date.now; Date.now = () => real() + 60000;
+    const n0 = performance.getEntriesByType('resource').filter((e) => e.name.includes('parking_offers')).length; setVis('visible'); Date.now = real;
+    for (let i = 0; i < 100; i++) { await new Promise((r) => setTimeout(r, 50)); if (performance.getEntriesByType('resource').filter((e) => e.name.includes('parking_offers')).length > n0) break; }
+    await new Promise((r) => setTimeout(r, 300));
+    return { refreshed: performance.getEntriesByType('resource').filter((e) => e.name.includes('parking_offers')).length > n0, same: document.querySelector('.park-card') === card };
+  });
+  ok(resumed.refreshed && resumed.same, 'back from the background: real parking data re-read, same screen (no reload, no replayed animation)');
   // old / frozen screens: every way in lands on a live V2 screen
   for (const [from, to] of [['#/community', '#/home'], ['#/board', '#/s/news'], ['#/tour', '#/welcome'], ['#/polls', '#/home'], ['#/pros', '#/home'], ['#/group-buys', '#/home'], ['#/calendar', '#/home'], ['#/committee', '#/home'], ['#/search', '#/home'], ['#/new', '#/home'], ['#/issues', '#/s/news'], ['#/polls?add=1', '#/home']]) {
     await A.goto(BASE + from); await A.waitForFunction((f) => location.hash !== f && !document.getElementById('boot'), from, { timeout: 8000 }).catch(() => {}); await A.waitForTimeout(300);

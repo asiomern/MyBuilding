@@ -11,7 +11,7 @@ if (APP_ENV !== 'production') {
 import { sb, isConfigured } from './supabase.js';
 import { state, isApproved, isManager, savedBuildingId, saveBuildingId } from './state.js';
 import * as api from './api.js';
-import { watchGlobal, clearViewChannels } from './realtime.js';
+import { watchGlobal, clearViewChannels, runResume } from './realtime.js';
 import { html } from './lib/format.js';
 import { icon, toast, fillAvatars } from './ui.js';
 
@@ -111,6 +111,7 @@ function prefetchNext() {
   idle(() => {
     for (const m of NEXT) { const l = document.createElement('link'); l.rel = 'modulepreload'; l.href = 'js/' + m; document.head.append(l); }
     const size = devicePixelRatio > 1.5 ? 800 : 480;
+    if (state.user && isApproved()) parkingNewView().then((m) => m.warm?.()).catch(() => {});
     for (const a of NEXT_ART) fetch(`assets/illustrations/${a}-${size}.webp`, { priority: 'low' }).catch(() => {});
   }, { timeout: 4000 });
 }
@@ -138,7 +139,7 @@ export async function route() {
   renderChrome(path);
   const root = main();
   root.innerHTML = ''; root.className = 'main view-' + path.split('/')[1] + (document.body.classList.contains('wizard-mode') ? '' : ' route-in');   // soft entrance (CSS; off with reduced motion)
-  window.scrollTo(0, 0); document.getElementById('topbar')?.classList.remove('tuck');
+  window.scrollTo(0, 0);
   try {
     const view = await r.view();
     if (token !== renderToken) return;
@@ -273,18 +274,24 @@ async function boot() {
   window.addEventListener('hashchange', route);
   route();
 }
-// header bell: out of the way while reading down a screen, back on scroll up (or near the top)
+// back from the background after a while: the open screen and the bell counter re-read real data (no redraw, no replayed animation)
 {
-  let lastY = 0, ticking = false;
-  window.addEventListener('scroll', () => {
-    if (ticking) return; ticking = true;
-    requestAnimationFrame(() => {
-      const y = window.scrollY, bar = document.getElementById('topbar');
-      if (bar) bar.classList.toggle('tuck', y > 80 && y > lastY + 2 ? true : y < lastY - 2 || y <= 80 ? false : bar.classList.contains('tuck'));
-      lastY = y; ticking = false;
+  let hiddenAt = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
+    if (!hiddenAt || Date.now() - hiddenAt < 20000 || !state.user || !isApproved()) return;
+    hiddenAt = 0;
+    runResume();
+    Promise.all([api.unreadCount().catch(() => state.unread), api.unreadMessages().catch(() => state.unreadMsgs)]).then(([u, m]) => {
+      state.unread = u; state.unreadMsgs = m; renderChrome((location.hash.slice(1) || '/home').split('?')[0]);
     });
-  }, { passive: true });
+  });
 }
+// iOS applies :active (the press feedback) only when the page listens to touches
+document.addEventListener('touchstart', () => {}, { passive: true });
+// on-screen keyboard open → the bottom bar steps aside, so it never covers the field being typed in or its button
+document.addEventListener('focusin', (e) => { if (e.target.matches?.('input:not([type=checkbox]):not([type=radio]):not([type=file]), textarea, select')) document.body.classList.add('kb-open'); });
+document.addEventListener('focusout', () => setTimeout(() => { if (!document.activeElement?.matches?.('input, textarea, select')) document.body.classList.remove('kb-open'); }, 50));
 boot().catch((e) => { console.error(e); window.bootFail?.(); });
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {

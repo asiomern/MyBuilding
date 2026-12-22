@@ -4,7 +4,7 @@ import { html, timeAgo, friendlyError } from '../lib/format.js';
 import { icon, toast } from '../ui.js';
 import { state, me } from '../state.js';
 import * as api from '../api.js';
-import { watch } from '../realtime.js';
+import { watch, onResume } from '../realtime.js';
 import { quietBellArt, arrowRight } from './art.js';
 
 const ICONS = { comment: 'chat', request: 'tool', request_approved: 'check', request_declined: 'tool',
@@ -43,5 +43,6 @@ export async function render(root, { isCurrent }) {
     try { await api.markAllRead(); rows = rows.map((r) => ({ ...r, is_read: true })); state.unread = 0; draw(); toast('סומן כנקרא', 'success'); }
     catch (e) { toast(friendlyError(e), 'error'); }
   });
-  watch('notifications', `user_id=eq.${me()}`, async () => { rows = await api.listNotifications(); if (isCurrent()) draw(); });
+  const reread = async () => { rows = await api.listNotifications(); if (isCurrent()) draw(); };
+  watch('notifications', `user_id=eq.${me()}`, reread); onResume(() => reread().catch(() => {}));
 }

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="he" dir="rtl">
+<html lang="he" dir="rtl" style="background:#fdf6ec">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -12,6 +12,19 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="הבניין שלי">
+  <!-- iPhone launch screens = a photo of the start screen below (tools/build-splash.mjs): no white flash, no jump -->
+  <link rel="apple-touch-startup-image" href="assets/splash/splash-1290x2796.jpg" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="assets/splash/splash-1179x2556.jpg" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="assets/splash/splash-1284x2778.jpg" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="assets/splash/splash-1170x2532.jpg" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="assets/splash/splash-1125x2436.jpg" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="assets/splash/splash-1242x2688.jpg" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="assets/splash/splash-828x1792.jpg" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="assets/splash/splash-750x1334.jpg" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="assets/splash/splash-1080x2340.jpg" media="(device-width: 360px) and (device-height: 780px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="assets/splash/splash-1242x2208.jpg" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="assets/splash/splash-1206x2622.jpg" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="assets/splash/splash-1320x2868.jpg" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
   <link rel="preload" href="assets/fonts/rubik-hebrew.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/illustrations/11-building-welcome-480.webp" as="image" fetchpriority="high">
   <link rel="modulepreload" href="js/app.js"><link rel="modulepreload" href="js/supabase.js"><link rel="modulepreload" href="js/config.js">
@@ -27,16 +40,17 @@
     #boot.out { opacity: 0; pointer-events: none; }
     #boot .bx { display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
     #boot .bimg { width: min(150px, 40vw); aspect-ratio: 1; position: relative; }
-    #boot .bimg img { width: 100%; height: 100%; object-fit: contain; animation: bootIn .5s cubic-bezier(.22,1,.36,1) both, bootFloat 2.6s ease-in-out .5s infinite; }
+    #boot .bimg img { width: 100%; height: 100%; object-fit: contain; animation: bootFloat 2.6s ease-in-out .8s infinite; }   /* no entrance: it continues the OS launch screen */
     #boot .bimg::after { content: ""; position: absolute; left: 22%; right: 22%; bottom: 2%; height: 7%; border-radius: 50%; background: rgba(19,78,74,.14); filter: blur(4px); z-index: -1; }
     #boot .bname { font-size: 1.45rem; font-weight: 600; letter-spacing: .2px; margin: 4px 0 0; }
+    #boot .bbar, #boot .bmsg { animation: bootLate .3s ease-out .35s both; }   /* the bar/text only appear if loading takes a moment */
+    @keyframes bootLate { from { opacity: 0; } }
     #boot .bbar { width: 120px; height: 5px; border-radius: 9px; background: rgba(15,118,110,.14); overflow: hidden; }
     #boot .bbar i { display: block; width: 40%; height: 100%; border-radius: 9px; background: linear-gradient(90deg, #14b8a6, #0f766e); animation: bootBar 1.1s ease-in-out infinite; }
     #boot .bmsg { min-height: 1.4em; margin: 0; font-size: 1rem; color: #3f5f5c; }
     #boot .bretry { display: none; font: inherit; font-size: 1.05rem; font-weight: 600; color: #fff; background: #0f766e; border: 0; border-radius: 16px; padding: 14px 28px; min-height: 52px; touch-action: manipulation; }
     #boot.slow .bretry, #boot.fail .bretry { display: inline-block; }
     #boot.fail .bbar { display: none; }
-    @keyframes bootIn { from { opacity: 0; transform: translateY(10px) scale(.96); } }
     @keyframes bootFloat { 50% { transform: translateY(-5px); } }
     @keyframes bootBar { 0% { transform: translateX(160%); } 100% { transform: translateX(-260%); } }
     @media (prefers-reduced-motion: reduce) { #boot .bimg img, #boot .bbar i { animation: none; } #boot .bbar i { width: 100%; opacity: .5; } }

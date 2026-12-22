@@ -5,7 +5,7 @@ import { ddmm } from '../lib/time.js';
 import { icon, toast, confirmDialog, gallery, hydrateImages } from '../ui.js';
 import { state, me, memberName, memberApt, isManager } from '../state.js';
 import * as api from '../api.js';
-import { watch, watchDeletes } from '../realtime.js';
+import { watch, watchDeletes, onResume } from '../realtime.js';
 import { helpArt, giveArt, newsArt, arrowLeft, arrowRight } from './art.js';
 import { mountBrowser } from './browse.js';
 
@@ -81,5 +81,5 @@ export async function render(root, { params, query, isCurrent }) {
     if (busy || !root.querySelector('#sv')) return; busy = true;
     try { rows = await api.listPosts({ limit: 100 }); if (isCurrent() && root.querySelector('#sv')) b.update(list()); } finally { busy = false; }
   }
-  watch('posts', `building_id=eq.${state.building.id}`, sync, '*'); watchDeletes('posts', sync);
+  watch('posts', `building_id=eq.${state.building.id}`, sync, '*'); watchDeletes('posts', sync); onResume(sync);
 }

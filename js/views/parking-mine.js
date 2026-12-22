@@ -4,7 +4,7 @@ import { hhmm, remainingText, isSoon } from '../lib/time.js';
 import { icon, toast, confirmDialog } from '../ui.js';
 import { state, me } from '../state.js';
 import * as api from '../api.js';
-import { watch, watchDeletes } from '../realtime.js';
+import { watch, watchDeletes, onResume } from '../realtime.js';
 import { neutralParkingArt, arrowLeft, arrowRight } from './art.js';
 import { spotNum, who, when } from './parking.js';
 
@@ -65,6 +65,6 @@ export async function render(root, { isCurrent }) {
   let busy = false;
   const sync = async () => { if (busy || !root.querySelector('#pm')) return; busy = true; try { offers = await api.listParking(); if (isCurrent() && root.querySelector('#pm')) draw(); } finally { busy = false; } };
   const f = `building_id=eq.${state.building.id}`;
-  watch('parking_offers', f, sync, '*', sync); watchDeletes('parking_offers', sync);
+  watch('parking_offers', f, sync, '*', sync); watchDeletes('parking_offers', sync); onResume(sync);
   const tick = setInterval(() => (isCurrent() && root.querySelector('#pm') ? draw() : clearInterval(tick)), 60000);
 }

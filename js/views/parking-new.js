@@ -19,11 +19,17 @@ function steps(d) { return [...(d.needSpot ? ['spot'] : []), 'day', 'from', 'unt
 function startDate(d) { return at(d.day, d.fh, d.fm); }
 function endDate(d) { return at(d.day + (d.nextDay ? 1 : 0), d.th, d.tm); }
 
+// the resident's own last spot label, fetched quietly in advance (js/app.js prefetchNext) so the first step
+// opens at once; an answer older than 2 minutes is not used
+let spotAhead = null;
+export function warm() { spotAhead = { at: Date.now(), p: api.lastSpotLabel().catch(() => '') }; }
+const lastSpot = () => (spotAhead && Date.now() - spotAhead.at < 120000 ? spotAhead.p : api.lastSpotLabel().catch(() => ''));
+
 export async function render(root, { query }) {
   document.body.classList.add('wizard-mode');
   let d = load();
   if (!d || query.step === undefined) {   // fresh start
-    const spot = await api.lastSpotLabel().catch(() => '');
+    const spot = await lastSpot(); spotAhead = null;
     const s = nextQuarter(), e = new Date(s.getTime() + 3 * 3600e3);
     d = { spot, needSpot: !spot, day: 0, fh: s.getHours(), fm: s.getMinutes(), th: e.getHours(), tm: e.getMinutes(), nextDay: e.getDate() !== s.getDate(), fromNow: true };
     save(d);

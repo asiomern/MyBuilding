@@ -6,7 +6,7 @@ import { hhmm, ddmm, dayName, remainingText, isSoon, durationText } from '../lib
 import { icon, toast } from '../ui.js';
 import { state, me, memberName, memberApt } from '../state.js';
 import * as api from '../api.js';
-import { watch, watchDeletes } from '../realtime.js';
+import { watch, watchDeletes, onResume } from '../realtime.js';
 import { findArt, successArt, arrowLeft, arrowRight } from './art.js';
 import { mountBrowser } from './browse.js';
 
@@ -97,7 +97,7 @@ export async function render(root, { isCurrent, query }) {
     try { offers = await api.listParking(); if (isCurrent() && root.querySelector('#brz')) { b.update(list()); drawMine(); } } finally { busy = false; }
   };
   const f = `building_id=eq.${state.building.id}`;
-  watch('parking_offers', f, sync, '*', sync); watchDeletes('parking_offers', sync);
+  watch('parking_offers', f, sync, '*', sync); watchDeletes('parking_offers', sync); onResume(sync);
   // once a minute: drop expired spots and refresh "remaining" (position is kept)
   const tick = setInterval(() => (isCurrent() && root.querySelector('#brz') ? b.update(list()) : clearInterval(tick)), 60000);
 }

@@ -28,4 +28,9 @@ export function watchGlobal(name, table, filter, cb, onReady) {
 export function clearViewChannels() {
   viewChannels.forEach((c) => sb.removeChannel(c));
   viewChannels = [];
+  resumeFns = [];
 }
+/** Back from the background (the live connection may have slept): the open screen re-reads its real data in place. */
+let resumeFns = [];
+export const onResume = (fn) => { resumeFns.push(fn); };
+export const runResume = () => resumeFns.forEach((f) => { try { f(); } catch (e) { console.error(e); } });

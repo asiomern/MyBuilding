@@ -265,10 +265,9 @@ body:not(.signed-out):not(.wizard-mode) { padding-bottom: calc(var(--tabbar-h) +
 /* no double-tap zoom (a quick second tap must never enlarge the page); pinch-zoom stays available for anyone who needs it */
 html, body { touch-action: manipulation; }
 a, button, input, select, textarea, label, summary, [role="button"], [role="switch"], .tile, .pick, .tab { touch-action: manipulation; }
-/* the floating bell steps aside while scrolling down (it covered text and pictures) and comes back on any scroll up / at the top */
-.topbar { transition: transform .22s ease-out, opacity .22s ease-out; }
-.topbar.tuck { transform: translateY(calc(-100% - 24px - env(safe-area-inset-top))); opacity: 0; pointer-events: none; }
-@media (prefers-reduced-motion: reduce) { .topbar { transition: none; } }
+/* the bell belongs to the top of each screen: same place on every screen, scrolls away with the page like a
+   header and never floats over cards, text or buttons (it covered them while it was fixed) */
+.topbar { position: absolute; }
 /* bottom bar: a little more compact (still ≥ 60px tall targets); on iPhones with a home indicator the
    safe area is outside the pill (margin), not extra empty height inside it */
 :root { --tabbar-h: 62px; }
@@ -293,3 +292,14 @@ a, button, input, select, textarea, label, summary, [role="button"], [role="swit
 .welcome .wiz-art .ill { width: min(230px, 58vw, calc(30vh * var(--ar))); }
 /* full-screen steps have no bottom bar: messages appear at the top, never over the step's buttons */
 body.wizard-mode .toasts { bottom: auto; top: calc(env(safe-area-inset-top) + var(--env-h, 0px) + 12px); }
+body.kb-open .tabbar { display: none; }
+body.kb-open:not(.signed-out):not(.wizard-mode) { padding-bottom: 24px; }
+html { -webkit-tap-highlight-color: transparent; }   /* our own press feedback instead of the grey flash */
+/* screen titles: one natural line next to "חזרה" and the bell on phones; long ones wrap evenly, never one word alone */
+.v2-head h1 { font-size: clamp(1.3rem, 5.6vw, 1.55rem); text-wrap: balance; }
+/* notifications: the two tools are full-width rows on phones (their labels wrapped into two lines side by side) */
+.notif-tools .btn { min-width: 100%; white-space: nowrap; min-height: 56px; }
+@media (min-width: 560px) { .notif-tools .btn { min-width: 0; } }
+/* browse previous/next: label on one line on phones */
+.brz-nav .btn { white-space: nowrap; gap: 6px; padding: 0 8px; font-size: clamp(.92rem, 4.1vw, 1.05rem); }
+:root.big-text .brz-nav .btn { white-space: normal; }

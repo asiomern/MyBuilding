@@ -70,6 +70,12 @@ for (const v of LIVE) {
   ok(!bad.length, `${v}.js links to no frozen screen${bad.length ? ': ' + bad.join(' ') : ''}`);
 }
 
+// v10: launch screens match the start screen (no white flash between the OS launch and the app)
+const startups = [...index.matchAll(/rel="apple-touch-startup-image" href="([^"]+)" media="\(device-width: (\d+)px\) and \(device-height: (\d+)px\) and \(-webkit-device-pixel-ratio: (\d)\)/g)];
+ok(startups.length >= 10, `${startups.length} iPhone launch screens`);
+for (const [, f, w, h, r] of startups) ok(f.endsWith(`${w * r}x${h * r}.jpg`), `launch screen size matches its media query: ${f}`);
+const mani = JSON.parse(readFileSync(join(ROOT, 'manifest.webmanifest'), 'utf8'));
+ok(index.includes(`<html lang="he" dir="rtl" style="background:${mani.background_color}">`) && index.includes(mani.background_color), 'page background before CSS = manifest launch colour = start screen');
 // Unit tests for pure helpers
 const F = await import('../js/lib/format.js');
 ok(F.html`<p>${'<img src=x onerror=alert(1)>'}</p>`.s === '<p>&lt;img src=x onerror=alert(1)&gt;</p>', 'html`` escapes user content (XSS)');
