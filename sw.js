@@ -2,7 +2,7 @@
 // A new release changes CACHE → the browser installs the new worker, which fetches everything fresh, takes over
 // and deletes the old cache; the page switches to it at its next navigation (js/app.js), never mixing versions.
 // Shared data (Supabase, another origin) is never cached – residents never see stale parking or community data.
-const CACHE = 'mybuilding-shell-v12';
+const CACHE = 'mybuilding-shell-v13';
 // what the first screen needs; everything else of ours is cached the first time it is used
 const SHELL = ['./', 'js/lib/placeholder.js', 'index.html', 'manifest.webmanifest', 'css/styles.css', 'css/v2.css', 'css/v3.css',
   'js/vendor/supabase-2.121.0.umd.js', 'js/app.js', 'js/config.js', 'js/supabase.js', 'js/state.js', 'js/api.js', 'js/realtime.js',

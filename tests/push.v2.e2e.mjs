@@ -95,6 +95,27 @@ try {
   await sleep(2500);
   ok((await devices(A)) === 1 && (await devices(Y)) === 1, 'sender and a neighbour: no push');
   void msg;
+
+  // 6. owner cancels a spot that was already taken → the taker (noa) gets an in-app notice + a real push, once
+  ok(await register(N), 'noa registers a phone again');
+  const { data: o6, error: e6 } = await A.sb.from('parking_offers').insert({ building_id: A.bid, spot_label: '[בדיקה] חניה 78', note: '',
+    starts_at: new Date().toISOString(), ends_at: new Date(Date.now() + 3 * 3600e3).toISOString() }).select().single();
+  if (e6) throw e6; created.push(o6.id);
+  await waitGone(N);                                                    // "free spot" push to noa (scenario 1)
+  ok(!(await N.sb.rpc('reserve_parking', { p_offer: o6.id })).error, 'noa takes avi\'s spot');
+  await waitGone(A);                                                    // "taken" push to avi (scenario 2)
+  ok(await register(N) && await register(A), 'phones registered again');
+  const t6 = new Date(Date.now() - 5000).toISOString();
+  const d6 = await A.sb.from('parking_offers').delete().eq('id', o6.id).select();
+  ok(!d6.error && d6.data?.length === 1, 'avi cancels the booked spot (row really deleted)');
+  ok(await waitGone(N), 'booked spot cancelled → real push to noa (the taker)');
+  await sleep(2500);
+  ok((await devices(A)) === 1 && (await devices(Y)) === 1 && (await devices(X)) === 1, 'owner, neighbour, other building: no push');
+  const n6 = (await N.sb.from('notifications').select('type,title,link').eq('type', 'parking_cancelled').gte('created_at', t6)).data || [];
+  ok(n6.length === 1 && n6[0].title === 'החניה שהזמנת ([בדיקה] חניה 78) בוטלה על ידי בעל החניה' && n6[0].link === '#/parking',
+    `noa sees exactly one in-app notice: "${n6[0]?.title}"`);
+  const y6 = (await Y.sb.from('notifications').select('id').eq('type', 'parking_cancelled').gte('created_at', t6)).data || [];
+  ok(y6.length === 0, 'yossi (not the taker) got no cancel notice');
 } catch (e) { if (e.message !== 'stop') { ok(false, 'error: ' + e.message); } }
 finally {
   for (const id of created) await A.sb.from('parking_offers').delete().eq('id', id);

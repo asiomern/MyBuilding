@@ -9,10 +9,10 @@ import { quietBellArt, arrowRight } from './art.js';
 
 const ICONS = { comment: 'chat', request: 'tool', request_approved: 'check', request_declined: 'tool',
   issue_status: 'wrench', join_request: 'users', join_approved: 'building', announcement: 'megaphone', poll: 'poll',
-  parking_request: 'car', parking_approved: 'car', parking_declined: 'car', parking_booked: 'car', parking_released: 'car', parking_free: 'car',
+  parking_request: 'car', parking_approved: 'car', parking_declined: 'car', parking_booked: 'car', parking_released: 'car', parking_free: 'car', parking_cancelled: 'car',
   help_new: 'heart', give_new: 'gift', test_push: 'bell', message: 'mail',
   group_buy: 'cart', document: 'file', event_meeting: 'calendar', event_maintenance: 'wrench', event_outage: 'wrench' };
-const IMPORTANT = ['announcement', 'event_outage', 'parking_booked', 'parking_released', 'parking_approved'];
+const IMPORTANT = ['announcement', 'event_outage', 'parking_booked', 'parking_released', 'parking_approved', 'parking_cancelled'];
 // old links to v1 screens → the V2 screens
 const v2Link = (l) => (!l ? '#/home' : l === '#/parking' ? '#/parking/mine' : l.replace(/^#\/post\/([\w-]+)$/, '#/s/news?id=$1'));
 

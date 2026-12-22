@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 
 const { db, as } = await setup(['DATABASE_SCHEMA.sql', 'migrations/002_stage3.sql', 'migrations/003_fix_parking_request.sql',
   'migrations/004_stage4.sql', 'migrations/006_invite_code_privacy.sql', 'migrations/008_v2_parking_core.sql',
-  'migrations/009_v2_onboarding_push.sql', 'migrations/010_push_cleanup_grant.sql']);
+  'migrations/009_v2_onboarding_push.sql', 'migrations/010_push_cleanup_grant.sql', 'migrations/011_parking_cancel_notify.sql']);
 
 // V2 screens a notification may open: the router table minus retired routes
 const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
@@ -60,7 +60,27 @@ await check('parking taken', 'N', 'A', 'A', () => as(U.N, 'select reserve_parkin
 await check('parking released early', 'N', 'ACY', 'AC', () => as(U.N, 'select release_parking($1)', [offer]),
   (g) => g.n.some((r) => r.type === 'parking_released' && name[r.user_id] === 'A'));
 await as(U.Y, 'select reserve_parking($1)', [offer]);
-await check('parking published spot cancelled by owner', 'A', '', '', () => as(U.A, 'delete from parking_offers where id=$1', [offer]));
+// booked spot cancelled (deleted) by its owner -> the taker only, once, even with parking_free off (Y)
+await check('booked spot cancelled by owner', 'A', 'Y', 'Y', () => as(U.A, 'delete from parking_offers where id=$1', [offer]),
+  (g) => g.n.length === 1 && g.n[0].type === 'parking_cancelled' && g.n[0].title === 'החניה שהזמנת (חניה 7) בוטלה על ידי בעל החניה');
+await check('same cancel again (row already gone)', 'A', '', '', () => as(U.A, 'delete from parking_offers where id=$1', [offer]));
+const mk = async (label, hrs = 4) => (await as(U.A, `insert into parking_offers (building_id, spot_label, starts_at, ends_at) values ($1,$2, now(), now()+interval '${hrs} hours') returning id`, [B1, label])).rows[0].id;
+let o2 = await mk('חניה 8'); await as(U.N, 'select reserve_parking($1)', [o2]);
+await check('booked spot: stranger tries to delete (refused by RLS)', 'Y', '', '', () => as(U.Y, 'delete from parking_offers where id=$1', [o2]),
+  async () => (await db.query('select status from parking_offers where id=$1', [o2])).rows[0]?.status === 'booked');
+await check('booked spot cancelled by committee', 'C', 'N', 'N', () => as(U.C, 'delete from parking_offers where id=$1', [o2]),
+  (g) => g.n[0]?.title.endsWith('בוטלה על ידי ועד הבית'));
+o2 = await mk('חניה 9');
+await check('available (not booked) spot cancelled', 'A', '', '', () => as(U.A, 'delete from parking_offers where id=$1', [o2]));
+await db.exec(`set session_replication_role = replica`); o2 = (await db.query(`insert into parking_offers (building_id, owner_id, spot_label, starts_at, ends_at, status, requested_by) values ($1,$2,'חניה 10', now()-interval '3 hours', now()-interval '1 minute','booked',$3) returning id`, [B1, U.A, U.N])).rows[0].id; await db.exec(`set session_replication_role = origin`); await reset();
+await check('expired booked spot deleted (nothing to tell)', 'A', '', '', () => as(U.A, 'delete from parking_offers where id=$1', [o2]));
+o2 = await mk('חניה 11'); await as(U.N, 'select reserve_parking($1)', [o2]);
+await check('system/maintenance delete (no signed-in user)', '-', '', '', () => db.query('delete from parking_offers where id=$1', [o2]));
+o2 = await mk('חניה 12'); await as(U.N, 'select reserve_parking($1)', [o2]);
+await check('failed cancel (transaction rolled back)', 'A', '', '', async () => {
+  await db.exec('begin'); await as(U.A, 'delete from parking_offers where id=$1', [o2]); await db.exec('rollback');
+}, async () => (await db.query('select status from parking_offers where id=$1', [o2])).rows[0]?.status === 'booked');
+await as(U.A, 'delete from parking_offers where id=$1', [o2]); await reset();
 // ---- help / give / announcements ----
 let help;
 await check('help request', 'Y', 'ACN', 'ACN', async () => { help = (await as(U.Y, `insert into posts (building_id, kind, title) values ($1,'help','מישהו עם מקדחה?') returning id`, [B1])).rows[0].id; });

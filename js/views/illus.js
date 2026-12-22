@@ -45,6 +45,7 @@ export const illusSrc = (key, size = 480) => `${DIR}${ILLUS[key].file}-${size}.w
 const img = (file, w, h, cls) => `<img class="ill-layer ${cls}" src="${DIR}${file}-480.webp" srcset="${DIR}${file}-480.webp 480w, ${DIR}${file}-800.webp ${w}w" sizes="(min-width: 700px) 380px, 72vw" width="${w}" height="${h}" alt="" decoding="async" draggable="false">`;
 const fxHtml = (fx = []) => fx.length ? `<span class="ill-fx">${fx.map(([x, y, s], i) => `<i style="--x:${x}%;--y:${y}%;--s:${s}px;--d:${i * 160}ms"></i>`).join('')}</span>` : '';
 
+const FLAT = ['news'];
 function sceneHtml(key, name, cls) {
   const sc = SCENES[name];
   const [W, H] = sc.ar;
@@ -56,7 +57,8 @@ function sceneHtml(key, name, cls) {
     const f = `${DIR}scenes/${name}/${l.name}`;
     return `<span class="ill-part p-${l.name}" style="${st.join(';')}"><img class="ill-pimg${l.flip ? ' flip' : ''}" src="${f}-480.webp" srcset="${f}-480.webp 1x, ${f}-800.webp 2x" alt="" decoding="async" draggable="false"></span>`;
   }).join('');
-  const fb = sc.fallback && Object.values(ILLUS).find((x) => x.file === sc.fallback);
+  // scenes with a still built from their own layers (tools/build-scene-flat.mjs) use it, so the fallback matches the animation
+  const fb = FLAT.includes(name) ? { file: `scenes/${name}/flat`, w: W, h: H } : sc.fallback && Object.values(ILLUS).find((x) => x.file === sc.fallback);
   return `<span class="art ill ill-scene sc-${name} ill-${key} ${cls}" style="--ar:${W}/${H}" data-parts="${sc.layers.length}" aria-hidden="true">`
     + `<span class="ill-shadow"></span><span class="ill-stage">${fb ? img(fb.file, fb.w, fb.h, 'ill-flat') : ''}<span class="ill-layers">${parts}</span></span></span>`;
 }
