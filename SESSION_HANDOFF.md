@@ -740,3 +740,10 @@
 - Regression test: `npm run test:legal` (tests/legal-load.v2.e2e.mjs), WebKit + Edge, 28/28; fails on v15.2 (as it should). frontend 1035/1035, sw-cache 17/17.
 - Publish rule added: after every publish, verify ALL install-list files on the site match the build (ignoring CRLF) before testing or announcing.
 - iPhone re-test account: demo.noa@example.com (no consent records). Live: v13, production untouched.
+
+## 20. v15.4 on preview (2026-12-23): consent shown per resident
+- Report: on iPhone, noa and miriam looked "already accepted". Server (read only): noa 0/0 records; miriam has real records left by privacy.v2.e2e.mjs (by design, documented); dana's were made by the owner on desktop 12:33.
+- Cause (reproduced in WebKit): the home notice's "seen" mark was per phone (`mybuilding.legalSeen.p1.t1`). After miriam opened the documents, noa on the same phone saw no notice. noa's documents screen was right (accept button, not "אישרת").
+- Fix: the mark is per resident (`…p1.t1.<user id>`); consent read filters by user_id explicitly (besides RLS); a failed check shows nothing (neither "אישרת" nor notice).
+- Test: `npm run test:legal-user` 11/11 (fails on v15.3, as it should). frontend 1035, legal-load 28, privacy 31 (now uses avi instead of dana).
+- Accounts with NO consent records (checked on TEST): demo.yossi (for owner re-test), demo.noa (owner), demo.avi (tests, read only).
