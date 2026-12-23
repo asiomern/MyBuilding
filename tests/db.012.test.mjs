@@ -13,8 +13,9 @@ const [OLD1, OLD2, NEW1, NEW2, NEW3] = [id('01'), id('02'), id('11'), id('12'), 
 await db.exec(`insert into auth.users (id, email) values ('${OLD1}','o1@example.com'),('${OLD2}','o2@example.com')`);
 const count = async (w = 'true') => +(await db.query(`select count(*) n from privacy_consents where ${w}`)).rows[0].n;
 
-// the day between publishing the new app and running 012: one sign-up ticked the box (stored in the account);
-// an older account carrying the same value (e.g. edited by hand) must NOT be marked
+// an account created BEFORE 012 that carries privacy_version in its metadata: that field can be edited by the user
+// afterwards (auth.updateUser), so it is NOT reliable evidence → never recorded in hindsight; the person sees the
+// one-time notice and confirms in the app. Consent is recorded only at sign-up itself (trigger) or by the person's tap.
 const [GAP1, GAP0] = [id('41'), id('40')];
 await db.exec(`insert into auth.users (id, email, raw_user_meta_data, created_at) values
   ('${GAP1}','g1@example.com','{"full_name":"ג","privacy_version":"1"}', now() - interval '3 hours'),
@@ -22,10 +23,8 @@ await db.exec(`insert into auth.users (id, email, raw_user_meta_data, created_at
 await db.exec(sql('012_privacy_consent.sql'));
 ok(await count(`user_id in ('${OLD1}','${OLD2}')`) === 0, 'after 012: existing residents are NOT marked as having consented');
 const g = (await db.query(`select source, accepted_at = (select created_at from auth.users where id='${GAP1}') at_signup from privacy_consents where user_id='${GAP1}'`)).rows;
-ok(g.length === 1 && g[0].source === 'signup' && g[0].at_signup, 'gap sign-up (ticked before 012 ran) → recorded, at its real sign-up time');
-ok(await count(`user_id='${GAP0}'`) === 0, 'an account older than the cut-off is not marked, even with the value');
-await db.exec(sql('012_privacy_consent.sql'));
-ok(await count() === 1, 're-running 012 adds nothing (idempotent)');
+ok(g.length === 0 && await count(`user_id='${GAP0}'`) === 0, 'accounts from before 012 are NOT marked from (user-editable) metadata – they will be asked in the app');
+ok(await count() === 0, 'after 012: 0 records – nobody marked without their own act');
 await db.exec(`delete from auth.users where id in ('${GAP1}','${GAP0}')`);
 const V = (await db.query('select privacy_policy_version() v')).rows[0].v;
 ok(V === '1', 'current policy version: ' + V);
@@ -72,6 +71,11 @@ ok((await db.query(`select has_table_privilege('service_role','public.privacy_co
 await db.exec(`delete from auth.users where id='${NEW1}'`);
 ok(await count(`user_id='${NEW1}'`) === 0, 'deleted account → its consent record is removed');
 
+// re-running 012 over existing records: no duplicates, nothing changed
+const snap = async () => JSON.stringify((await db.query('select user_id, policy_version, accepted_at, source from privacy_consents order by 1,2')).rows);
+const s0 = await snap(); await db.exec(sql('012_privacy_consent.sql')); await db.exec(sql('012_privacy_consent.sql'));
+ok(await snap() === s0, 're-running 012 twice over existing records: no duplicates, times and sources unchanged');
+
 // SAFE rollback (going back to an app without the consent box): pause enforcement only – records stay
 const before = await count();
 await db.exec(sql('012_privacy_consent_pause_enforcement.sql'));
@@ -91,5 +95,5 @@ ok(gone.t === null && +gone.g === 0, 'rollback removes table, functions and trig
 await db.exec(`insert into auth.users (id, email, raw_user_meta_data) values ('${id('21')}','r@example.com','{"full_name":"ר"}')`);
 ok(true, 'after rollback, sign-up works again without consent (enforcement removed)');
 await db.exec(sql('012_privacy_consent.sql')); await db.exec(sql('012_privacy_consent.sql'));
-ok(await count() === 1 && await count(`user_id='${id('32')}'`) === 1, 're-applying 012 (twice) works; only the account that ticked the box (32) is recorded, nobody else');
+ok(await count() === 0, 're-applying 012 (twice) works and still marks nobody');
 done('migration 012');
