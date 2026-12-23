@@ -94,7 +94,7 @@ export async function render(root, { isCurrent }) {
 // One-time notice about the privacy policy for residents who have not accepted it yet. Never blocks anything;
 // "אחר כך" only hides it on this phone (it does NOT count as consent). Shown below everything else on the screen.
 async function privacyNotice(box, isCurrent) {
-  const { SEEN_KEY } = await import('./legal.js');
+  const { seenKey } = await import('./legal.js'); const SEEN_KEY = seenKey(state.user.id);
   const [{ VERSION: PV }, { VERSION: TV }] = await Promise.all([import('./privacy-text.js'), import('./terms-text.js')]);
   try { if (localStorage.getItem(SEEN_KEY)) return; } catch { return; }
   const st = await api.legalConsent(PV, TV);                                       // null = server not ready

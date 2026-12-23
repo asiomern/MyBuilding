@@ -12,11 +12,13 @@ import { VERSION as TV } from './terms-text.js';
 
 // the one-time notice on the home screen ("later" = hidden on this phone only; never counts as consent)
 export const SEEN_KEY = `mybuilding.legalSeen.p${PV}.t${TV}`;
+// per resident: on a shared phone, one resident opening the documents must not hide the notice from another (v15.4 fix)
+export const seenKey = (uid) => `${SEEN_KEY}.${uid}`;
 const para = (p) => Array.isArray(p) ? html`<ul class="pv-list">${p[1].map((li) => html`<li>${li}</li>`)}</ul>` : html`<p>${p}</p>`;
 
 export async function renderDoc(root, doc, { acceptable = false } = {}) {
   const signedIn = !!state.user;
-  if (signedIn && acceptable) try { localStorage.setItem(SEEN_KEY, '1'); } catch { /* private mode */ }
+  if (signedIn && acceptable) try { localStorage.setItem(seenKey(state.user.id), '1'); } catch { /* private mode */ }
   const { TITLE, INTRO, SECTIONS, EFFECTIVE, CONTACT, CONTACT_TEXT, VERSION } = doc;
   const other = TITLE === 'תנאי שימוש' ? ['#/privacy', 'מדיניות הפרטיות'] : ['#/terms', 'תנאי השימוש'];
   root.innerHTML = html`<div class="pv" id="pvP">

@@ -63,17 +63,17 @@ if (SUPABASE_URL.includes('vyldjgkmhjxfzfmfjzba')) throw new Error('refusing: pr
   ok(await page.locator('a[href="#/privacy"]').first().isVisible(), 'sign-up screen links to the policy');
   await ctx.close(); }
 
-// 3. database rules from the app (dana: no consent is created for her)
+// 3. database rules from the app (avi – dana accepted by hand on 2026-12-23: no consent is created for her)
 const login = async (k) => { const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false } });
   const { data, error } = await sb.auth.signInWithPassword({ email: acc.users[k].email, password: acc.password }); if (error) throw error; return { sb, uid: data.user.id }; };
-const D = await login('dana'), M = await login('miriam');
+const D = await login('avi'), M = await login('miriam');
 const ins = await D.sb.from('privacy_consents').insert({ user_id: D.uid, policy_version: VERSION, source: 'in_app' });
 ok(!!ins.error, 'direct insert of a consent (for myself) → refused');
 const insO = await D.sb.from('privacy_consents').insert({ user_id: M.uid, policy_version: VERSION, source: 'in_app' });
 ok(!!insO.error, 'insert of a consent for someone else → refused');
 const old = await D.sb.rpc('accept_privacy_policy', { p_version: '1999-01-01' });
 ok(!!old.error, 'accepting an old version → refused');
-ok((await D.sb.from('privacy_consents').select('*')).data?.length === 0, 'dana still has no consent record');
+ok((await D.sb.from('privacy_consents').select('*')).data?.length === 0, 'avi still has no consent record');
 
 // 3b. the SERVER refuses an account without consent (real sign-up call to TEST; refused → no account, no e-mail)
 { const anon = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false } });
@@ -84,9 +84,9 @@ ok((await D.sb.from('privacy_consents').select('*')).data?.length === 0, 'dana s
   const r3 = await anon.auth.signUp({ email: `no-terms-${Date.now()}@example.com`, password: 'abcdef12', options: { data: { full_name: 'בלי תנאים', privacy_version: VERSION } } });
   ok(!!r3.error && !r3.data?.user, 'server: privacy policy without the terms of use → refused'); }
 
-// 3c. "אחר כך" (dana): the notice goes away on this phone, she is NOT counted as consenting, and can still accept later from the personal area
+// 3c. "אחר כך" (avi): the notice goes away on this phone, she is NOT counted as consenting, and can still accept later from the personal area
 { const { ctx, page } = await fresh();
-  await page.goto(BASE + '#/login'); await page.fill('[name=email]', acc.users.dana.email); await page.fill('[name=password]', acc.password);
+  await page.goto(BASE + '#/login'); await page.fill('[name=email]', acc.users.avi.email); await page.fill('[name=password]', acc.password);
   await page.click('button[type=submit]'); await page.waitForFunction(() => !location.hash.startsWith('#/login'), null, { timeout: 15000 });
   await page.evaluate((u) => localStorage.setItem('mybuilding.onboardedV2', u), D.uid);
   await page.goto(BASE + '#/home'); await page.waitForSelector('.pv-notice', { timeout: 15000 });

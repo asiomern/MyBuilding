@@ -14,9 +14,12 @@ export const signUp = (email, password, full_name, privacy_version, terms_versio
   sb.auth.signUp({ email, password, options: { data: { full_name, privacy_version, terms_version }, emailRedirectTo: location.origin + location.pathname } }).then(must);
 // consent to the terms of use and the privacy policy (migration 012), each with its own version and time:
 // { privacy, terms } booleans; null when the server does not have it yet (never blocks anything)
+// this resident only (explicit, besides the server rule), this exact version; null = could not check → callers show
+// nothing (never "accepted")
 export const legalConsent = async (pv, tv) => {
-  const [p, t] = await Promise.all([sb.from('privacy_consents').select('policy_version').eq('policy_version', pv).maybeSingle(),
-    sb.from('terms_consents').select('terms_version').eq('terms_version', tv).maybeSingle()]);
+  if (!me()) return null;
+  const [p, t] = await Promise.all([sb.from('privacy_consents').select('policy_version').eq('user_id', me()).eq('policy_version', pv).maybeSingle(),
+    sb.from('terms_consents').select('terms_version').eq('user_id', me()).eq('terms_version', tv).maybeSingle()]);
   return p.error || t.error ? null : { privacy: !!p.data, terms: !!t.data };
 };
 export const acceptLegal = (pv, tv) => sb.rpc('accept_legal_documents', { p_privacy: pv, p_terms: tv }).then(must);
