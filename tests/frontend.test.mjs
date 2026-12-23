@@ -47,7 +47,7 @@ for (const m of index.matchAll(/(?:href|src)="((?!https?:|#)[^"]+)"/g))
 const appSrc = readFileSync(join(ROOT, 'js/app.js'), 'utf8');
 const lazy = [...appSrc.matchAll(/import\('(\.\/views\/[\w-]+\.js)'\)/g)].map((m) => m[1]);
 ok(lazy.length >= 30, `app.js loads ${lazy.length} screens on demand`);
-for (const l of lazy) { let src = ''; try { src = readFileSync(join(ROOT, 'js', l), 'utf8'); } catch {} ok(/export\s+(async\s+)?function\s+render\b/.test(src), `lazy screen exists with render(): ${l}`); }
+for (const l of lazy) { let src = ''; try { src = readFileSync(join(ROOT, 'js', l), 'utf8'); } catch {} ok(/export\s+((async\s+)?function\s+render\b|const\s+render\s*=)/.test(src), `lazy screen exists with render(): ${l}`); }
 ok(!/^import \* as \w+View from/m.test(appSrc), 'no screen is imported eagerly by app.js');
 // v9: service worker precache list – every file must exist (one missing file would break the install)
 const swSrc = readFileSync(join(ROOT, 'sw.js'), 'utf8');
@@ -58,7 +58,7 @@ for (const f of shell.filter((x) => x.endsWith('.js') && !x.includes('vendor')))
   for (const m of src.matchAll(/^import[^'\n]*from\s+'(\.[^']+)'/gm)) { const dep = relative(ROOT, resolve(dirname(join(ROOT, f)), m[1])).replace(/\\/g, '/'); ok(shell.includes(dep), `sw precache has ${dep} (imported by ${f})`); }
 }
 for (const font of ['rubik-hebrew', 'rubik-latin']) ok(shell.includes(`assets/fonts/${font}.woff2`), `sw precache has font ${font}`);
-ok(/const CACHE = 'mybuilding-shell-v\d+'/.test(swSrc) && !/cdn\.jsdelivr/.test(readFileSync(join(ROOT, 'js/supabase.js'), 'utf8')), 'versioned cache; supabase-js served by the app (no CDN chain)');
+ok(/const CACHE = 'mybuilding-shell-v\d+(\.\d+)?'/.test(swSrc) && !/cdn\.jsdelivr/.test(readFileSync(join(ROOT, 'js/supabase.js'), 'utf8')), 'versioned cache; supabase-js served by the app (no CDN chain)');
 // v9: frozen v1 screens are out of the navigation (redirected), and no live screen links to them
 const retired = Object.keys(Function(`return ${appSrc.match(/export const RETIRED = (\{[\s\S]*?\});/)[1]}`)());
 for (const r of ['/community', '/board', '/tour', '/polls', '/pros', '/group-buys', '/calendar', '/committee', '/search', '/new', '/issues'])

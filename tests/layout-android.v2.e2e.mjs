@@ -34,9 +34,9 @@ const SETUPS = [
   ['small 360x640 app', { width: 360, height: 640 }, 2, { top: 24, bottom: 16 }, true],
   ['iPhone-like 390 home-screen app', { width: 390, height: 844 }, 3, { top: 59, bottom: 34 }, true],
 ];
-const SIGNED_OUT = ['#/login', '#/login?signup', '#/privacy'];
+const SIGNED_OUT = ['#/login', '#/login?signup', '#/privacy', '#/terms', '#/accessibility'];
 const SIGNED_IN = ['#/home', '#/parking', '#/parking/new', '#/parking/mine', '#/community', '#/board', '#/me', '#/notify',
-  '#/notifications', '#/messages', '#/install', '#/how', '#/privacy', '#/feedback', '#/calendar', '#/welcome'];
+  '#/notifications', '#/messages', '#/install', '#/how', '#/privacy', '#/terms', '#/accessibility', '#/feedback', '#/calendar', '#/welcome'];
 
 const probe = (safeTop) => {
   const out = []; const vh = innerHeight;

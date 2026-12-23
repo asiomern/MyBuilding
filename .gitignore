@@ -8,3 +8,7 @@ KEY/
 password.txt
 *.pem
 supabase/.temp/
+
+# local registers with personal data (never in Git)
+DATA_REQUESTS.md
+SECURITY_INCIDENTS.md

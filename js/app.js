@@ -25,6 +25,8 @@ import { watchPlaceholders } from './lib/placeholder.js';
 const V = (load) => { let m; return async () => (m ||= await load()); };
 const authView = V(() => import('./views/auth.js'));
 const privacyView = V(() => import('./views/privacy.js'));
+const termsView = V(() => import('./views/terms.js'));
+const accessibilityView = V(() => import('./views/accessibility.js'));
 const onboardingView = V(() => import('./views/onboarding.js'));
 const homeView = V(() => import('./views/home.js'));
 const communityView = V(() => import('./views/community.js'));
@@ -62,7 +64,8 @@ import { notifyDevice, syncPush } from './pwa.js';
 
 const ROUTES = [
   ['/login', authView, { public: true }],
-  ['/privacy', privacyView, { public: true, open: true }],   // readable signed in or not
+  ['/privacy', privacyView, { public: true, open: true }],   // the legal documents: readable signed in or not
+  ['/terms', termsView, { public: true, open: true }], ['/accessibility', accessibilityView, { public: true, open: true }],
   ['/onboarding', onboardingView, { noBuilding: true }],
   ['/home', homeView], ['/community', communityView], ['/board', boardView],
   ['/parking', parkingView], ['/parking/new', parkingNewView], ['/parking/mine', parkingMineView],

@@ -4,7 +4,7 @@
 // Shared data (Supabase, another origin) is never cached – residents never see stale parking or community data.
 // EVERY release needs a NEW name here (even a small fix): the install below deletes this cache if it fails,
 // and the browser only installs a changed worker – a reused name would mix or remove the running version.
-const CACHE = 'mybuilding-shell-v15.1';
+const CACHE = 'mybuilding-shell-v15.2';
 // what the first screen needs; everything else of ours is cached the first time it is used
 const SHELL = ['./', 'js/lib/placeholder.js', 'index.html', 'manifest.webmanifest', 'css/styles.css', 'css/v2.css', 'css/v3.css',
   'js/vendor/supabase-2.121.0.umd.js', 'js/app.js', 'js/config.js', 'js/supabase.js', 'js/state.js', 'js/api.js', 'js/realtime.js',

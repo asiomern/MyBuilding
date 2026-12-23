@@ -32,6 +32,7 @@ const toastText = (page) => page.locator('.toast').last().textContent({ timeout:
 import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './test-target.mjs';
 const VERSION = (await import('../js/views/privacy-text.js')).VERSION;
+const TVERSION = (await import('../js/views/terms-text.js')).VERSION;
 if (SUPABASE_URL.includes('vyldjgkmhjxfzfmfjzba')) throw new Error('refusing: production');
 
 // 1. open without signing in, from the login screen
@@ -58,7 +59,7 @@ if (SUPABASE_URL.includes('vyldjgkmhjxfzfmfjzba')) throw new Error('refusing: pr
   await page.click('button[type=submit]'); await page.waitForTimeout(800);
   ok(bodies.length === 0 && /מדיניות הפרטיות/.test(await page.textContent('.form-error')), 'not ticked → nothing is sent, clear message');
   await page.check('#consent'); await page.click('button[type=submit]'); await page.waitForTimeout(1500);
-  ok(bodies.length === 1 && bodies[0].data?.privacy_version === VERSION, `ticked → sign-up sends the policy version (${bodies[0]?.data?.privacy_version})`);
+  ok(bodies.length === 1 && bodies[0].data?.privacy_version === VERSION && bodies[0].data?.terms_version === TVERSION, `ticked → sign-up sends BOTH versions (privacy ${bodies[0]?.data?.privacy_version}, terms ${bodies[0]?.data?.terms_version})`);
   ok(await page.locator('a[href="#/privacy"]').first().isVisible(), 'sign-up screen links to the policy');
   await ctx.close(); }
 
@@ -79,7 +80,9 @@ ok((await D.sb.from('privacy_consents').select('*')).data?.length === 0, 'dana s
   const r1 = await anon.auth.signUp({ email: `no-consent-${Date.now()}@example.com`, password: 'abcdef12', options: { data: { full_name: 'בלי הסכמה' } } });
   ok(!!r1.error && !r1.data?.user, `server: sign-up without consent → refused (${r1.error?.status} ${r1.error?.message?.slice(0, 40)})`);
   const r2 = await anon.auth.signUp({ email: `old-consent-${Date.now()}@example.com`, password: 'abcdef12', options: { data: { full_name: 'גרסה ישנה', privacy_version: '0' } } });
-  ok(!!r2.error && !r2.data?.user, 'server: sign-up with an old policy version → refused'); }
+  ok(!!r2.error && !r2.data?.user, 'server: sign-up with an old policy version → refused');
+  const r3 = await anon.auth.signUp({ email: `no-terms-${Date.now()}@example.com`, password: 'abcdef12', options: { data: { full_name: 'בלי תנאים', privacy_version: VERSION } } });
+  ok(!!r3.error && !r3.data?.user, 'server: privacy policy without the terms of use → refused'); }
 
 // 3c. "אחר כך" (dana): the notice goes away on this phone, she is NOT counted as consenting, and can still accept later from the personal area
 { const { ctx, page } = await fresh();
@@ -91,7 +94,7 @@ ok((await D.sb.from('privacy_consents').select('*')).data?.length === 0, 'dana s
   ok(await page.locator('.pv-notice').count() === 0, '"אחר כך" hides the notice');
   await page.goto(BASE + '#/home'); await page.waitForTimeout(2500);
   ok(await page.locator('.pv-notice').count() === 0, 'the notice does not come back on this phone');
-  ok((await D.sb.from('privacy_consents').select('*')).data?.length === 0, '"אחר כך" is NOT recorded as consent');
+  ok((await D.sb.from('privacy_consents').select('*')).data?.length === 0 && (await D.sb.from('terms_consents').select('*')).data?.length === 0, '"אחר כך" is NOT recorded as consent (neither document)');
   await page.goto(BASE + '#/me'); await page.getByRole('link', { name: 'מדיניות פרטיות' }).click();
   await page.waitForSelector('#pvOk', { timeout: 10000 });
   ok(await page.locator('#pvOk').isVisible(), 'later: personal area → מדיניות פרטיות → "קראתי ואני מאשר/ת" is available (not pressed – dana stays without consent)');
@@ -102,7 +105,7 @@ ok((await D.sb.from('privacy_consents').select('*')).data?.length === 0, 'dana s
   await page.goto(BASE + '#/login'); await page.fill('[name=email]', acc.users.miriam.email); await page.fill('[name=password]', acc.password);
   await page.click('button[type=submit]'); await page.waitForFunction(() => !location.hash.startsWith('#/login'), null, { timeout: 15000 });
   await page.evaluate((u) => localStorage.setItem('mybuilding.onboardedV2', u), M.uid);
-  const had = (await M.sb.from('privacy_consents').select('policy_version').eq('policy_version', VERSION)).data?.length;
+  const had = (await M.sb.from('terms_consents').select('terms_version').eq('terms_version', TVERSION)).data?.length;
   await page.goto(BASE + '#/home'); await page.waitForTimeout(3000);
   if (!had) {
     ok(await page.locator('.pv-notice').count() === 1, 'existing resident without consent: the one-time notice is shown on home');
@@ -110,14 +113,17 @@ ok((await D.sb.from('privacy_consents').select('*')).data?.length === 0, 'dana s
     await page.getByRole('link', { name: 'לקריאה ואישור' }).click(); await page.waitForSelector('#pvOk', { timeout: 10000 });
     await page.click('#pvOk'); await page.waitForSelector('.pv-done', { timeout: 10000 });
     const rows = (await M.sb.from('privacy_consents').select('*').eq('policy_version', VERSION)).data;
-    ok(rows.length === 1 && rows[0].policy_version === VERSION && rows[0].source === 'in_app' && Math.abs(new Date(rows[0].accepted_at) - Date.now()) < 120000,
-      'tapping "קראתי ואני מאשר/ת" → one record (version, in_app, server time)');
+    const trows = (await M.sb.from('terms_consents').select('*').eq('terms_version', TVERSION)).data;
+    ok(rows.length === 1 && trows.length === 1 && trows[0].source === 'in_app' && Math.abs(new Date(trows[0].accepted_at) - Date.now()) < 120000,
+      'tapping "קראתי ואני מאשר/ת" → one record per document, each with its version and server time (an earlier privacy record is kept, not duplicated)');
   } else ok(true, '(miriam already accepted in an earlier run – notice/accept steps skipped)');
   await page.goto(BASE + '#/home'); await page.waitForTimeout(2500);
   ok(await page.locator('.pv-notice').count() === 0, 'after accepting, the notice is gone');
   await page.goto(BASE + '#/privacy'); await page.waitForSelector('.pv-done', { timeout: 10000 });
-  ok(/אישרת/.test(await page.textContent('.pv-done')), 'the policy screen shows "אישרת את המדיניות הזאת"');
-  await page.goto(BASE + '#/me'); ok(await page.locator('a[href="#/privacy"]').count() === 1, 'personal area links to the policy');
+  ok(/אישרת/.test(await page.textContent('.pv-done')), 'the policy screen shows that both documents were accepted');
+  await page.goto(BASE + '#/terms'); await page.waitForSelector('.pv-done', { timeout: 10000 });
+  ok(/תנאי השימוש/.test(await page.textContent('.pv-done')), 'the terms screen shows the same acceptance');
+  await page.goto(BASE + '#/me'); ok(await page.locator('a[href="#/privacy"]').count() === 1 && await page.locator('a[href="#/terms"]').count() === 1 && await page.locator('a[href="#/accessibility"]').count() === 1, 'personal area links to the policy, the terms and the accessibility statement');
   await ctx.close(); }
 const again = await M.sb.rpc('accept_privacy_policy', { p_version: VERSION });
 const rowsM = (await M.sb.from('privacy_consents').select('*').eq('policy_version', VERSION)).data;

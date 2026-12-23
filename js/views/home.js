@@ -94,12 +94,13 @@ export async function render(root, { isCurrent }) {
 // One-time notice about the privacy policy for residents who have not accepted it yet. Never blocks anything;
 // "אחר כך" only hides it on this phone (it does NOT count as consent). Shown below everything else on the screen.
 async function privacyNotice(box, isCurrent) {
-  const { SEEN_KEY } = await import('./privacy.js');
-  const { VERSION } = await import('./privacy-text.js');
+  const { SEEN_KEY } = await import('./legal.js');
+  const [{ VERSION: PV }, { VERSION: TV }] = await Promise.all([import('./privacy-text.js'), import('./terms-text.js')]);
   try { if (localStorage.getItem(SEEN_KEY)) return; } catch { return; }
-  if ((await api.privacyConsent(VERSION)) !== false || !isCurrent()) return;    // accepted, or server not ready
+  const st = await api.legalConsent(PV, TV);                                       // null = server not ready
+  if (!st || (st.privacy && st.terms) || !isCurrent()) return;
   box.innerHTML = html`<section class="pv-notice" aria-labelledby="pvNoticeT">
-    <p id="pvNoticeT"><b>פרסמנו מדיניות פרטיות</b><br>מה נשמר, מי רואה מה, ואיך מבקשים למחוק חשבון.</p>
-    <div class="pv-notice-btns"><a class="btn primary" href="#/privacy">לקריאה ואישור</a><button class="btn ghost" type="button" id="pvLater">אחר כך</button></div></section>`.s;
+    <p id="pvNoticeT"><b>פרסמנו תנאי שימוש ומדיניות פרטיות</b><br>מה נשמר, מי רואה מה, ומה האחריות של כל אחד.</p>
+    <div class="pv-notice-btns"><a class="btn primary" href="#/terms">לקריאה ואישור</a><button class="btn ghost" type="button" id="pvLater">אחר כך</button></div></section>`.s;
   box.querySelector('#pvLater').onclick = () => { try { localStorage.setItem(SEEN_KEY, '1'); } catch { /* ignore */ } box.innerHTML = ''; };
 }

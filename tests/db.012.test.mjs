@@ -32,12 +32,20 @@ const cols = (await db.query(`select string_agg(column_name, ',' order by ordina
 ok(cols === 'user_id,policy_version,accepted_at,source', 'consent record holds only: ' + cols + ' (no e-mail, IP or device)');
 
 // sign-up with the box ticked (form sends the version) → recorded; without → nothing; old/wrong version → nothing
-await db.exec(`insert into auth.users (id, email, raw_user_meta_data) values ('${NEW1}','n1@example.com', '{"full_name":"א","privacy_version":"${V}"}')`);
+await db.exec(`insert into auth.users (id, email, raw_user_meta_data) values ('${NEW1}','n1@example.com', '{"full_name":"א","privacy_version":"${V}","terms_version":"1"}')`);
 const refuse = (q) => db.exec(q).then(() => false, (e) => /privacy_consent_required/.test(e.message));
 ok(await refuse(`insert into auth.users (id, email, raw_user_meta_data) values ('${NEW2}','n2@example.com', '{"full_name":"ב"}')`), 'SERVER enforcement: account creation without consent → refused');
-ok(await refuse(`insert into auth.users (id, email, raw_user_meta_data) values ('${NEW3}','n3@example.com', '{"full_name":"ג","privacy_version":"0"}')`), 'SERVER enforcement: consent to an old version → refused');
+ok(await refuse(`insert into auth.users (id, email, raw_user_meta_data) values ('${NEW3}','n3@example.com', '{"full_name":"ג","privacy_version":"0","terms_version":"1"}')`), 'SERVER enforcement: consent to an old version → refused');
 ok(await refuse(`insert into auth.users (id, email) values ('${id('14')}','n4@example.com')`), 'SERVER enforcement: no metadata at all → refused');
-ok(+(await db.query(`select count(*) n from auth.users where id in ('${NEW2}','${NEW3}','${id('14')}')`)).rows[0].n === 0, 'refused sign-ups leave no account behind');
+ok(await refuse(`insert into auth.users (id, email, raw_user_meta_data) values ('${id('15')}','n5@example.com', '{"full_name":"ה","privacy_version":"${V}"}')`), 'SERVER enforcement: privacy policy only, without the terms → refused');
+ok(await refuse(`insert into auth.users (id, email, raw_user_meta_data) values ('${id('16')}','n6@example.com', '{"full_name":"ו","terms_version":"1"}')`), 'SERVER enforcement: terms only, without the privacy policy → refused');
+ok(+(await db.query(`select count(*) n from auth.users where id in ('${NEW2}','${NEW3}','${id('14')}','${id('15')}','${id('16')}')`)).rows[0].n === 0, 'refused sign-ups leave no account behind');
+const tv = (await db.query('select terms_version() v')).rows[0].v;
+ok(tv === '1', 'current terms version: ' + tv);
+const tr = (await db.query(`select source from terms_consents where user_id='${NEW1}'`)).rows;
+ok(tr.length === 1 && tr[0].source === 'signup', 'sign-up with the box ticked → a SEPARATE terms record (own version and time)');
+const tcols = (await db.query(`select string_agg(column_name, ',' order by ordinal_position) c from information_schema.columns where table_name='terms_consents'`)).rows[0].c;
+ok(tcols === 'user_id,terms_version,accepted_at,source', 'terms record holds only: ' + tcols);
 const r1 = (await db.query(`select source, accepted_at > now() - interval '1 minute' fresh from privacy_consents where user_id='${NEW1}'`)).rows;
 ok(r1.length === 1 && r1[0].source === 'signup' && r1[0].fresh, 'sign-up with the box ticked → one record (source signup, server time)');
 ok((await db.query(`select full_name from profiles where id='${NEW1}'`)).rows[0]?.full_name === 'א', 'profile creation at sign-up still works');
@@ -50,6 +58,18 @@ ok(+new Date(t1) === +new Date(t2) && await count(`user_id='${OLD1}'`) === 1, 't
 ok(/stale/.test(await denied(OLD2, 'select accept_privacy_policy($1)', ['0'])), 'an old version cannot be accepted');
 { const d = await denied(null, 'select accept_privacy_policy($1)', [V]); ok(d && d !== 'no-rows', 'not signed in → refused: ' + d); }
 ok(await count(`user_id='${OLD2}'`) === 0, 'OLD2 (did nothing) still has no record');
+const tcount = async (w = 'true') => +(await db.query(`select count(*) n from terms_consents where ${w}`)).rows[0].n;
+ok(await tcount(`user_id='${OLD1}'`) === 0, 'accepting only the privacy policy (older app) does not mark the terms');
+const l1 = (await as(OLD1, 'select accept_legal_documents($1,$2) t', [V, '1'])).rows[0].t;
+ok(l1 && await tcount(`user_id='${OLD1}' and source='in_app'`) === 1 && await count(`user_id='${OLD1}'`) === 1, 'in-app "קראתי ואני מאשר/ת" → terms recorded, privacy record kept (no duplicate)');
+const pt1 = (await db.query(`select accepted_at from privacy_consents where user_id='${OLD1}'`)).rows[0].accepted_at;
+await as(OLD1, 'select accept_legal_documents($1,$2)', [V, '1']);
+ok(await tcount(`user_id='${OLD1}'`) === 1 && +new Date((await db.query(`select accepted_at from privacy_consents where user_id='${OLD1}'`)).rows[0].accepted_at) === +new Date(pt1), 'accepting again: no duplicates, original times kept');
+ok(/stale/.test(await denied(OLD2, 'select accept_legal_documents($1,$2)', [V, '0'])), 'an old terms version cannot be accepted');
+{ const d = await denied(null, 'select accept_legal_documents($1,$2)', [V, '1']); ok(d && d !== 'no-rows', 'not signed in → refused: ' + d); }
+ok(!!await denied(OLD2, `insert into terms_consents (user_id, terms_version, source) values ($1,'1','in_app')`, [OLD2]), 'direct insert into terms records → refused');
+ok(!!await denied(OLD1, `update terms_consents set accepted_at = now() - interval '1 year' where user_id=$1`, [OLD1]), 'back-dating a terms record → refused');
+ok((await as(OLD2, 'select user_id from terms_consents')).rows.length === 0, 'a resident sees only their own terms records');
 
 // direct writes from the app are impossible (no grants), for self or others; cannot back-date or delete
 const forge = await denied(OLD2, `insert into privacy_consents (user_id, policy_version, source) values ($1,$2,'in_app')`, [OLD2, V]);
@@ -72,7 +92,7 @@ await db.exec(`delete from auth.users where id='${NEW1}'`);
 ok(await count(`user_id='${NEW1}'`) === 0, 'deleted account → its consent record is removed');
 
 // re-running 012 over existing records: no duplicates, nothing changed
-const snap = async () => JSON.stringify((await db.query('select user_id, policy_version, accepted_at, source from privacy_consents order by 1,2')).rows);
+const snap = async () => JSON.stringify([(await db.query('select user_id, policy_version, accepted_at, source from privacy_consents order by 1,2')).rows, (await db.query('select user_id, terms_version, accepted_at, source from terms_consents order by 1,2')).rows]);
 const s0 = await snap(); await db.exec(sql('012_privacy_consent.sql')); await db.exec(sql('012_privacy_consent.sql'));
 ok(await snap() === s0, 're-running 012 twice over existing records: no duplicates, times and sources unchanged');
 
@@ -82,7 +102,7 @@ await db.exec(sql('012_privacy_consent_pause_enforcement.sql'));
 ok(await count() === before && before > 0, `pause enforcement: all ${before} consent record(s) kept`);
 await db.exec(`insert into auth.users (id, email, raw_user_meta_data) values ('${id('31')}','p@example.com','{"full_name":"פ"}')`);
 ok(await count(`user_id='${id('31')}'`) === 0, 'paused: an old-app sign-up (no consent) is accepted and NOT marked as consenting');
-await db.exec(`insert into auth.users (id, email, raw_user_meta_data) values ('${id('32')}','p2@example.com','{"full_name":"פ","privacy_version":"${V}"}')`);
+await db.exec(`insert into auth.users (id, email, raw_user_meta_data) values ('${id('32')}','p2@example.com','{"full_name":"פ","privacy_version":"${V}","terms_version":"1"}')`);
 ok(await count(`user_id='${id('32')}' and source='signup'`) === 1, 'paused: a sign-up with consent is still recorded');
 await db.exec(sql('012_privacy_consent_resume_enforcement.sql'));
 ok(await refuse(`insert into auth.users (id, email, raw_user_meta_data) values ('${id('33')}','p3@example.com','{"full_name":"פ"}')`), 'resume enforcement: sign-up without consent refused again');
