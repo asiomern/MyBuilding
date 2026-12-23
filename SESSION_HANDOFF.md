@@ -754,3 +754,9 @@
 - Real state: if one document is already accepted, the step says so and asks for the other. Save failure → error, no success, nothing recorded. Check failure → no step, nothing claimed. Personal area accept unchanged. Sign-up consent, 012 and enforcement unchanged. No DB change.
 - Tests: `npm run test:legal-step` (WebKit + Edge) 54/54 (accept part ran once in each: admin in WebKit, outsider in Edge). legal-load 30, privacy 31, compat012 12, frontend 1037.
 - TEST consent records now: miriam (tests), dana + yossi (owner, by hand), outsider + admin (legal-step). Without records: noa, avi (avi is used read-only by tests).
+
+## 22. v15.6 on preview (2026-12-23): consent step layout
+- iPhone v15.5: the sticky footer ("אישור והמשך לאפליקציה") covered the text and the box; big gaps and picture.
+- Fix (css/v3.css, `.step-legal` only): footer static (follows the content, page scrolls), smaller picture and gaps; font and tap sizes unchanged. No logic change.
+- Test: `npm run test:legal-layout` (WebKit, 7 screens incl. 320px, zoom 150 %, text 125 %) 77/77; screenshots tests/screenshots/legal-v15.6/.
+- WAITING: owner check on iPhone, then explicit approval to run plan B with v15.6.
