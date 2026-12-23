@@ -4,7 +4,7 @@
 // Shared data (Supabase, another origin) is never cached – residents never see stale parking or community data.
 // EVERY release needs a NEW name here (even a small fix): the install below deletes this cache if it fails,
 // and the browser only installs a changed worker – a reused name would mix or remove the running version.
-const CACHE = 'mybuilding-shell-v15.5';
+const CACHE = 'mybuilding-shell-v15.6';
 // the legal documents (~34 KB, last line) are installed with the version too, so the home-screen notice opens them
 // without the network (v15.3 fix: fetched only on tap, a failed fetch – weak network, a site update in progress –
 // showed an error page).

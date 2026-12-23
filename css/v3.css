@@ -363,3 +363,18 @@ bdi { white-space: nowrap; }   /* times like 08:00 never break at the colon (all
 /* v15: signed-out screens (privacy policy, login) also start below the status bar in the installed app */
 body.signed-out .main { padding-top: calc(env(safe-area-inset-top) + 16px); }
 html.env-test body.signed-out .main { padding-top: 16px; }
+
+/* v15.6 – the consent step (#/welcome?step=legal) only: more content than the other steps, so its buttons follow the
+   content (no sticky footer covering the box) and the page scrolls when needed; smaller picture and gaps.
+   Font sizes and tap areas unchanged. */
+.step-legal .wiz-art { margin: 0 0 2px; padding: 2px 0; }
+.step-legal .wiz-art::before { width: min(150px, 42vw); }
+.step-legal.welcome .wiz-art .ill, .step-legal .wiz-art .ill { width: min(120px, 32vw, calc(14vh * var(--ar))); }
+.step-legal h1 { margin: 4px 0 10px; }
+.step-legal .wiz-body { flex: none; }
+.step-legal .wiz-body .wiz-text { margin: 0 0 12px; }
+.step-legal .pv-notice-btns { margin: 4px 0 16px; }
+.step-legal .pv-notice-btns .btn { min-height: 52px; }
+.step-legal .consent-row { margin: 0 0 4px; }
+.step-legal .form-error:empty { display: none; }
+.step-legal .wiz-foot { position: static; background: none; padding: 16px 0 calc(16px + env(safe-area-inset-bottom)); }
