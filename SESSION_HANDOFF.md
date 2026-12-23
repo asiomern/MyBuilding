@@ -747,3 +747,10 @@
 - Fix: the mark is per resident (`…p1.t1.<user id>`); consent read filters by user_id explicitly (besides RLS); a failed check shows nothing (neither "אישרת" nor notice).
 - Test: `npm run test:legal-user` 11/11 (fails on v15.3, as it should). frontend 1035, legal-load 28, privacy 31 (now uses avi instead of dana).
 - Accounts with NO consent records (checked on TEST): demo.yossi (for owner re-test), demo.noa (owner), demo.avi (tests, read only).
+
+## 21. v15.5 on preview (2026-12-23): consent step in the guide
+- The home notice is replaced by a consent step, the last step of the welcome guide (`#/welcome?step=legal`, js/views/welcome.js): title "הפרטיות שלכם חשובה לנו", links to both documents, unticked box, "אישור והמשך לאפליקציה" (disabled until ticked), "אחר כך".
+- Residents who did the guide before: home sends them to the step alone (home.js → `legalStepNeeded()`), until they answer ("אחר כך" or accept; mark per resident + versions). Leaving/closing is not an answer, so it shows again. Reading a document never hides it; the document's "חזרה" returns to the step.
+- Real state: if one document is already accepted, the step says so and asks for the other. Save failure → error, no success, nothing recorded. Check failure → no step, nothing claimed. Personal area accept unchanged. Sign-up consent, 012 and enforcement unchanged. No DB change.
+- Tests: `npm run test:legal-step` (WebKit + Edge) 54/54 (accept part ran once in each: admin in WebKit, outsider in Edge). legal-load 30, privacy 31, compat012 12, frontend 1037.
+- TEST consent records now: miriam (tests), dana + yossi (owner, by hand), outsider + admin (legal-step). Without records: noa, avi (avi is used read-only by tests).
