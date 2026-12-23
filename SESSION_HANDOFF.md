@@ -732,3 +732,11 @@
 - 012 updated on TEST only: existing consent records unchanged (2 rows, same hash), both triggers present.
 - Full run: unit (frontend 1014/1014 after test-regex fix), live 16, ui 106, auth 16, text 0 findings, push 35, privacy 31, compat012 12, sw-cache 17, notify-android all, layout-android 294 checks 0 fail.
 - Next (needs explicit approval): set EFFECTIVE in js/views/legal-meta.js, then plan B in LAUNCH_V2_RUNBOOK.md.
+
+## 19. iPhone bug in v15.2 → v15.3 on preview (2026-12-23)
+- Report: iPhone, home notice "לקריאה ואישור" → white page with an error; later fine (after accepting on desktop).
+- Cause (reproduced in WebKit and Edge): the legal screens were not in the SW install list, so they were downloaded only on tap. A failed download (the test ran 12:29–12:33, minutes after the 12:29 publish, while the site was updating / weak network) → "לא ניתן לטעון את הדף. Importing a module script failed.". Ruled out: old Safari syntax, the v15.1→v15.2 swap (the app reloads on controllerchange), WebKit rendering.
+- Fix v15.3 (`mybuilding-preview-v15.3`, tag `v2-preview-v15.3`): the 8 legal files are installed with the version; a failed screen download shows plain words + "לנסות שוב" (reload).
+- Regression test: `npm run test:legal` (tests/legal-load.v2.e2e.mjs), WebKit + Edge, 28/28; fails on v15.2 (as it should). frontend 1035/1035, sw-cache 17/17.
+- Publish rule added: after every publish, verify ALL install-list files on the site match the build (ignoring CRLF) before testing or announcing.
+- iPhone re-test account: demo.noa@example.com (no consent records). Live: v13, production untouched.
