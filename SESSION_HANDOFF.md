@@ -725,3 +725,10 @@
 - יום כניסת המדיניות לתוקף
 - קוד ההזמנה
 - אישור לכל שלב בייצור
+
+## 18. v15.2 on preview (2026-12-23)
+- Preview serves `mybuilding-preview-v15.2` (tag `v2-preview-v15.2`). Live unchanged: v13. Production: 012 NOT applied.
+- v15.2: terms of use v1, privacy policy v1 (controller אסי נורליאן), accessibility statement; explicit unticked consent, terms and privacy recorded separately (`terms_consents`, `privacy_consents`, `accept_legal_documents`). INTERNAL_PROCEDURES.md added.
+- 012 updated on TEST only: existing consent records unchanged (2 rows, same hash), both triggers present.
+- Full run: unit (frontend 1014/1014 after test-regex fix), live 16, ui 106, auth 16, text 0 findings, push 35, privacy 31, compat012 12, sw-cache 17, notify-android all, layout-android 294 checks 0 fail.
+- Next (needs explicit approval): set EFFECTIVE in js/views/legal-meta.js, then plan B in LAUNCH_V2_RUNBOOK.md.
