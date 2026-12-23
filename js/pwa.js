@@ -32,26 +32,63 @@ export const pushNeedsInstall = () => isIOS() && !isStandalone();
 export const notifEnabled = () => notifSupported() && Notification.permission === 'granted' && localStorage.getItem('mybuilding.notify') === 'on';
 
 const keyBytes = (b64) => Uint8Array.from(atob((b64 + '='.repeat((4 - b64.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
-async function currentSub() {
-  const reg = await navigator.serviceWorker.ready;
+// Android bug (v13/v14): `serviceWorker.ready` never resolves while the worker is not installed (its install
+// failed or is still downloading on a slow network) → the "turn on" button stayed disabled forever, with no word.
+// Every wait here is bounded; a missing worker is registered again once before giving up.
+const SW_WAIT_MS = 12000, PERMISSION_WAIT_MS = 25000;
+const within = (p, ms, why) => Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error(why)), ms))]);
+async function swReady(ms = SW_WAIT_MS) {
+  try { return await within(navigator.serviceWorker.ready, ms, 'no-sw'); } catch {
+    await navigator.serviceWorker.register('./sw.js').catch(() => {});   // retries a failed install
+    return within(navigator.serviceWorker.ready, ms, 'no-sw');
+  }
+}
+async function currentSub(ms) {
+  const reg = await swReady(ms);
   return { reg, sub: await reg.pushManager.getSubscription() };
 }
 export async function subscribePush() {
   if (!pushSupported()) return false;
   const { reg, sub } = await currentSub();
-  const s = sub || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(VAPID_PUBLIC_KEY) });
-  await savePushSubscription(s.toJSON());
+  const s = sub || await within(reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(VAPID_PUBLIC_KEY) }), 20000, 'subscribe timeout');
+  await within(savePushSubscription(s.toJSON()), 20000, 'save timeout');
   return true;
 }
 let pushActive = false;
-export async function enableNotifications() {
-  if (!notifSupported()) return false;
-  const p = await Notification.requestPermission();
-  if (p !== 'granted') return false;
+/**
+ * Turn notifications on, always finishing within ~1 minute with an explicit outcome:
+ * 'on' | 'unsupported' | 'ios-install' | 'denied' | 'dismissed' (prompt closed) |
+ * 'pending' (prompt still unanswered, e.g. Chrome's quiet bell in the address bar) |
+ * 'no-sw' (app not fully installed yet) | 'failed' (subscription or server registration failed)
+ */
+export async function enableNotificationsResult() {
+  if (pushNeedsInstall()) return 'ios-install';
+  if (!notifSupported()) return 'unsupported';
+  let p;
+  try { p = await within(Promise.resolve(Notification.requestPermission()), PERMISSION_WAIT_MS, 'pending'); }
+  catch (e) { return e.message === 'pending' ? 'pending' : 'failed'; }
+  if (p === 'denied') return 'denied';
+  if (p !== 'granted') return 'dismissed';
   localStorage.setItem('mybuilding.notify', 'on');
-  try { pushActive = await subscribePush(); } catch (e) { console.warn('push subscribe failed', e); pushActive = false; }
-  return true;
+  if (!pushSupported()) return 'unsupported';
+  try { pushActive = await subscribePush(); return pushActive ? 'on' : 'failed'; }
+  catch (e) { console.warn('push subscribe failed', e); pushActive = false; return e.message === 'no-sw' ? 'no-sw' : 'failed'; }
 }
+/** older callers: true = permission granted (as before) */
+export async function enableNotifications() {
+  const r = await enableNotificationsResult();
+  return r === 'on' || r === 'no-sw' || r === 'failed';
+}
+/** Hebrew explanation + way forward for every outcome other than 'on' */
+export const ENABLE_HELP = {
+  unsupported: 'הדפדפן הזה לא תומך בהתראות. אפשר להמשיך להשתמש באפליקציה כרגיל, וכל ההתראות מופיעות גם בפעמון.',
+  'ios-install': 'באייפון, התראות עובדות רק אחרי הוספת MyBuilding למסך הבית ופתיחה מהאייקון.',
+  denied: 'ההתראות חסומות בטלפון. כדי לאפשר: הגדרות הטלפון ← הדפדפן או MyBuilding ← התראות ← לאפשר. אחר כך חוזרים לכאן.',
+  dismissed: 'חלון האישור נסגר בלי בחירה. לוחצים שוב על "הפעלת התראות" ובוחרים "אפשר".',
+  pending: 'חלון האישור עדיין מחכה לתשובה. מחפשים בראש המסך את השאלה על התראות, או סמל פעמון או מנעול ליד כתובת האתר, ובוחרים "אפשר". אחר כך לוחצים שוב על "הפעלת התראות".',
+  'no-sw': 'האפליקציה עוד לא סיימה להיטען במלואה בטלפון. בודקים שיש חיבור לאינטרנט, סוגרים ופותחים את האפליקציה, ומנסים שוב.',
+  failed: 'לא הצלחנו לרשום את הטלפון להתראות. בודקים שיש חיבור לאינטרנט ומנסים שוב בעוד רגע.',
+};
 export async function disableNotifications() {
   localStorage.setItem('mybuilding.notify', 'off');
   await forgetThisDevice();
@@ -88,7 +125,7 @@ export async function pushStatus() {
   if (Notification.permission === 'denied') return 'denied';
   if (Notification.permission !== 'granted') return 'off';
   try {
-    const { sub } = await Promise.race([currentSub(), new Promise((_, r) => setTimeout(() => r(new Error('sw timeout')), 4000))]);
+    const { sub } = await within(currentSub(4000), 9000, 'sw timeout');
     if (!sub) return 'off';
     const n = await myPushDevices().catch(() => 0);
     return n > 0 ? 'on' : 'off';

@@ -357,3 +357,9 @@ html { -webkit-tap-highlight-color: transparent; }   /* our own press feedback i
 .pv-notice-btns .btn { flex: 1 1 auto; min-height: 52px; white-space: nowrap; }
 bdi { white-space: nowrap; }   /* times like 08:00 never break at the colon (all <bdi> in the app are short times/numbers) */
 .pv a { color: var(--brand-deep); font-weight: 600; overflow-wrap: anywhere; text-underline-offset: 3px; }
+
+/* ===== v15: notification outcome message (Android fix: never an unexplained control) ===== */
+.nt-msg { background: var(--amber-soft); border: 1.5px solid var(--amber); color: var(--ink); border-radius: 14px; padding: 12px 14px; margin: 0 0 14px; font-weight: 600; line-height: 1.55; text-align: start; }
+/* v15: signed-out screens (privacy policy, login) also start below the status bar in the installed app */
+body.signed-out .main { padding-top: calc(env(safe-area-inset-top) + 16px); }
+html.env-test body.signed-out .main { padding-top: 16px; }

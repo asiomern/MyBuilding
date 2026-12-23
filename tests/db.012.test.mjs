@@ -60,6 +60,18 @@ ok((await db.query(`select has_table_privilege('service_role','public.privacy_co
 await db.exec(`delete from auth.users where id='${NEW1}'`);
 ok(await count(`user_id='${NEW1}'`) === 0, 'deleted account → its consent record is removed');
 
+// SAFE rollback (going back to an app without the consent box): pause enforcement only – records stay
+const before = await count();
+await db.exec(sql('012_privacy_consent_pause_enforcement.sql'));
+ok(await count() === before && before > 0, `pause enforcement: all ${before} consent record(s) kept`);
+await db.exec(`insert into auth.users (id, email, raw_user_meta_data) values ('${id('31')}','p@example.com','{"full_name":"פ"}')`);
+ok(await count(`user_id='${id('31')}'`) === 0, 'paused: an old-app sign-up (no consent) is accepted and NOT marked as consenting');
+await db.exec(`insert into auth.users (id, email, raw_user_meta_data) values ('${id('32')}','p2@example.com','{"full_name":"פ","privacy_version":"${V}"}')`);
+ok(await count(`user_id='${id('32')}' and source='signup'`) === 1, 'paused: a sign-up with consent is still recorded');
+await db.exec(sql('012_privacy_consent_resume_enforcement.sql'));
+ok(await refuse(`insert into auth.users (id, email, raw_user_meta_data) values ('${id('33')}','p3@example.com','{"full_name":"פ"}')`), 'resume enforcement: sign-up without consent refused again');
+ok(await count() === before + 1, 'resume: records untouched');
+
 // rollback, then re-apply (repeatable)
 await db.exec(sql('012_privacy_consent_rollback.sql'));
 const gone = (await db.query(`select to_regclass('public.privacy_consents') t, (select count(*) from pg_trigger where tgname='on_auth_user_consent') g`)).rows[0];

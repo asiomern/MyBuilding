@@ -6,7 +6,7 @@ import { icon, toast } from '../ui.js';
 import { state } from '../state.js';
 import * as api from '../api.js';
 import { bellArt, arrowLeft, arrowRight } from './art.js';
-import { pushStatus, enableNotifications, disableNotifications } from '../pwa.js';
+import { pushStatus, enableNotificationsResult, ENABLE_HELP, disableNotifications } from '../pwa.js';
 
 export const PREFS = [
   ['parking_free', 'car', 'חניה התפנתה בבניין', true],
@@ -27,8 +27,8 @@ export async function render(root, { isCurrent }) {
   root.innerHTML = html`<div id="nt"><div class="v2-head"><a class="back-btn" href="#/me">${arrowRight()} חזרה</a><h1>הגדרות התראות</h1></div>
     <div id="body"><p class="muted">בודקים…</p></div></div>`.s;
   const page = root.querySelector('#nt');
-  const draw = async () => {
-    const st = await pushStatus();
+  const draw = async (note = '', known = null) => {
+    const st = known || await pushStatus();
     if (!isCurrent() || !root.querySelector('#nt')) return;
     const [cls, text] = STATUS[st];
     const prefs = state.profile?.push_prefs || {};
@@ -37,6 +37,7 @@ export async function render(root, { isCurrent }) {
       <section class="nt-status ${cls}">
         <div class="still">${bellArt()}</div>
         <p class="nt-line" role="status"><b>${text}</b></p>
+        ${note && st !== 'denied' ? html`<p class="nt-msg" role="alert">${note}</p>` : ''}
         ${st === 'off' ? html`<button class="btn big primary" data-act="enable">הפעלת התראות ${arrowLeft()}</button>` : ''}
         ${st === 'on' ? html`<button class="btn big soft" data-act="test">${icon('send')} שלח לי התראת ניסיון</button>
           <p class="nt-hint" id="testHint">ההתראה אמורה להגיע תוך כמה שניות, גם אם האפליקציה סגורה.</p>` : ''}
@@ -66,9 +67,15 @@ export async function render(root, { isCurrent }) {
     b.disabled = true;
     try {
       if (b.dataset.act === 'enable') {
-        await enableNotifications().catch(() => false);
-        const st = await pushStatus();
-        toast(st === 'on' ? 'ההתראות הופעלו במכשיר הזה' : st === 'denied' ? 'ההתראות נחסמו' : 'לא הצלחנו להפעיל התראות', st === 'on' ? 'success' : 'error');
+        // visible "working" state; the wait is bounded (pwa.js) so the button always comes back with an answer
+        b.setAttribute('aria-busy', 'true'); b.textContent = 'רגע, מפעילים התראות…';
+        const r = await enableNotificationsResult().catch(() => 'failed');
+        // not 'on' → the status is already known; asking again would wait for the missing worker a second time
+        const st = r === 'on' ? await pushStatus() : Notification.permission === 'denied' ? 'denied' : 'off';
+        if (st === 'on') { toast('ההתראות הופעלו במכשיר הזה', 'success'); await draw(); return; }
+        const why = st === 'denied' ? 'denied' : r === 'on' ? 'failed' : r;
+        toast(why === 'denied' ? 'ההתראות חסומות בטלפון' : 'ההתראות עדיין לא פועלות', 'error');
+        await draw(ENABLE_HELP[why] || ENABLE_HELP.failed, st); return;
       }
       if (b.dataset.act === 'off') { await disableNotifications(); toast('ההתראות כובו במכשיר הזה', 'success'); }
       if (b.dataset.act === 'test') {

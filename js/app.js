@@ -1,6 +1,10 @@
 // App bootstrap + hash router + global realtime (notifications, membership changes).
 // "Large text" is a per-device display preference (not shared data).
 document.documentElement.classList.toggle('big-text', localStorage.getItem('mybuilding.bigText') === '1');
+// Every screen opens at its top (route() scrolls to 0). Android bug (v13/v14): on Back the browser then restored
+// an old scroll position by itself, while the screen was still loading – clamped to a half-built page – so the
+// previous screen opened part-scrolled, its heading, greeting and bell above the screen ("the top is cut off").
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 // Test / preview build: a permanent, unmistakable banner so nobody confuses it with the real app.
 import { APP_ENV } from './config.js';
 if (APP_ENV !== 'production') {

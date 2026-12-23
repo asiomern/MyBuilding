@@ -6,7 +6,7 @@ import { state } from '../state.js';
 import * as api from '../api.js';
 import { buildingArt, parkingArt, helpArt, giveArt, newsArt, phoneArt, bellArt, successArt, arrowLeft } from './art.js';
 import { frame, cont, bindFrame, enterClass } from './wizard.js';
-import { isStandalone, pushStatus, enableNotifications } from '../pwa.js';
+import { isStandalone, pushStatus, enableNotificationsResult, ENABLE_HELP } from '../pwa.js';
 
 const LOCAL = 'mybuilding.onboardedV2';
 export const needsWelcome = () => {
@@ -76,12 +76,11 @@ export async function render(root, { query }) {
   root.querySelector('#next')?.addEventListener('click', next);
   root.querySelector('#finish')?.addEventListener('click', finish);
   root.querySelector('#enable')?.addEventListener('click', async (e) => {
-    e.currentTarget.disabled = true;
-    const ok = await enableNotifications().catch(() => false);
-    const s = await pushStatus();
-    if (ok && s === 'on') toast('ההתראות הופעלו במכשיר הזה', 'success');
-    else if (Notification?.permission === 'denied') toast('ההתראות נחסמו. אפשר לשנות בהגדרות הטלפון.', 'error');
-    else toast('לא הצלחנו להפעיל התראות במכשיר הזה. אפשר לנסות שוב ב"האזור שלי".', 'error');
+    const btn = e.currentTarget; btn.disabled = true; btn.setAttribute('aria-busy', 'true'); btn.textContent = 'רגע, מפעילים התראות…';
+    const r = await enableNotificationsResult().catch(() => 'failed');   // bounded: always returns (Android fix)
+    const s = r === 'on' ? await pushStatus() : Notification.permission === 'denied' ? 'denied' : 'off';
+    if (s === 'on') toast('ההתראות הופעלו במכשיר הזה', 'success');
+    else toast((ENABLE_HELP[s === 'denied' ? 'denied' : r === 'on' ? 'failed' : r] || ENABLE_HELP.failed) + ' אפשר לנסות שוב ב"האזור שלי" ← התראות.', 'error');
     next();
   });
 }

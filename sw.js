@@ -2,7 +2,7 @@
 // A new release changes CACHE → the browser installs the new worker, which fetches everything fresh, takes over
 // and deletes the old cache; the page switches to it at its next navigation (js/app.js), never mixing versions.
 // Shared data (Supabase, another origin) is never cached – residents never see stale parking or community data.
-const CACHE = 'mybuilding-shell-v14';
+const CACHE = 'mybuilding-shell-v15';
 // what the first screen needs; everything else of ours is cached the first time it is used
 const SHELL = ['./', 'js/lib/placeholder.js', 'index.html', 'manifest.webmanifest', 'css/styles.css', 'css/v2.css', 'css/v3.css',
   'js/vendor/supabase-2.121.0.umd.js', 'js/app.js', 'js/config.js', 'js/supabase.js', 'js/state.js', 'js/api.js', 'js/realtime.js',
@@ -10,8 +10,14 @@ const SHELL = ['./', 'js/lib/placeholder.js', 'index.html', 'manifest.webmanifes
   'js/views/illus.js', 'js/views/scenes.js', 'js/views/wizard.js', 'assets/fonts/rubik-hebrew.woff2', 'assets/fonts/rubik-latin.woff2', 'assets/icon.svg', 'assets/icon-192.png',
   'assets/illustrations/11-building-welcome-480.webp'];
 self.addEventListener('install', (e) => {
-  // cache: 'reload' → straight from the server, never an older copy from the HTTP cache
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })))));
+  // cache: 'reload' → straight from the server, never an older copy from the HTTP cache.
+  // Each file on its own (v15, Android fix): with addAll ONE failed download on a weak phone network failed the
+  // whole install → no worker → push could never be enabled. A file that fails now is simply fetched (and
+  // cached) from the network the first time it is used, exactly like every non-shell file.
+  e.waitUntil(caches.open(CACHE).then((c) => Promise.all(SHELL.map((u) => {
+    const req = new Request(u, { cache: 'reload' });
+    return fetch(req).then((r) => (r.ok ? c.put(req, r) : null)).catch(() => null);
+  }))));
   self.skipWaiting();
 });
 self.addEventListener('activate', (e) => {
