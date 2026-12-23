@@ -74,3 +74,14 @@ revoke all on function public.require_signup_consent() from public, anon, authen
 drop trigger if exists on_auth_user_consent_required on auth.users;
 create trigger on_auth_user_consent_required before insert on auth.users
   for each row execute function public.require_signup_consent();
+
+-- (c) sign-ups made by the new app (v15+) BEFORE this migration ran: the box was ticked and the form stored
+-- privacy_version in the account, but there was no table yet. Record them now, at their real sign-up time.
+-- Only accounts created from 2026-12-23 (no live version sent privacy_version before that) – existing residents
+-- are never marked. Idempotent: re-running adds nothing.
+insert into public.privacy_consents (user_id, policy_version, accepted_at, source)
+select u.id, public.privacy_policy_version(), u.created_at, 'signup'
+from auth.users u
+where u.raw_user_meta_data ->> 'privacy_version' = public.privacy_policy_version()
+  and u.created_at >= timestamptz '2026-12-23 00:00:00+00'
+on conflict (user_id, policy_version) do nothing;

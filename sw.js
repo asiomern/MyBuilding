@@ -2,7 +2,9 @@
 // A new release changes CACHE → the browser installs the new worker, which fetches everything fresh, takes over
 // and deletes the old cache; the page switches to it at its next navigation (js/app.js), never mixing versions.
 // Shared data (Supabase, another origin) is never cached – residents never see stale parking or community data.
-const CACHE = 'mybuilding-shell-v15';
+// EVERY release needs a NEW name here (even a small fix): the install below deletes this cache if it fails,
+// and the browser only installs a changed worker – a reused name would mix or remove the running version.
+const CACHE = 'mybuilding-shell-v15.1';
 // what the first screen needs; everything else of ours is cached the first time it is used
 const SHELL = ['./', 'js/lib/placeholder.js', 'index.html', 'manifest.webmanifest', 'css/styles.css', 'css/v2.css', 'css/v3.css',
   'js/vendor/supabase-2.121.0.umd.js', 'js/app.js', 'js/config.js', 'js/supabase.js', 'js/state.js', 'js/api.js', 'js/realtime.js',
@@ -11,13 +13,24 @@ const SHELL = ['./', 'js/lib/placeholder.js', 'index.html', 'manifest.webmanifes
   'assets/illustrations/11-building-welcome-480.webp'];
 self.addEventListener('install', (e) => {
   // cache: 'reload' → straight from the server, never an older copy from the HTTP cache.
-  // Each file on its own (v15, Android fix): with addAll ONE failed download on a weak phone network failed the
-  // whole install → no worker → push could never be enabled. A file that fails now is simply fetched (and
-  // cached) from the network the first time it is used, exactly like every non-shell file.
-  e.waitUntil(caches.open(CACHE).then((c) => Promise.all(SHELL.map((u) => {
+  // CODE (html / css / js) is all-or-nothing, with retries: if any of it cannot be fetched, this version is NOT
+  // installed – the previous version keeps running complete (or, on a first visit, the app runs from the network)
+  // and the browser tries again on the next visit. Never a half version, never code from two versions.
+  // Pictures, fonts and icons are optional (v15, Android fix): one of them failing on a weak network must not
+  // block the install – push notifications need an installed worker. A missing one is fetched when first used.
+  const code = (u) => u === './' || /\.(html|css|js)$/.test(u);
+  const get = async (c, u, tries) => {
     const req = new Request(u, { cache: 'reload' });
-    return fetch(req).then((r) => (r.ok ? c.put(req, r) : null)).catch(() => null);
-  }))));
+    for (let i = 1; ; i++) {
+      try { const r = await fetch(req); if (!r.ok) throw new Error(u + ' ' + r.status); return await c.put(req, r); }
+      catch (err) { if (i >= tries) throw err; await new Promise((ok) => setTimeout(ok, 700 * i)); }
+    }
+  };
+  e.waitUntil(caches.open(CACHE).then(async (c) => {
+    const res = await Promise.allSettled(SHELL.map((u) => (code(u) ? get(c, u, 3) : get(c, u, 2).catch(() => null))));
+    const bad = res.find((x) => x.status === 'rejected');
+    if (bad) { await caches.delete(CACHE); throw bad.reason; }   // failed: no partial cache left behind
+  }));
   self.skipWaiting();
 });
 self.addEventListener('activate', (e) => {
