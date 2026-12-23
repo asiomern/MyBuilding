@@ -11,7 +11,7 @@
     "preview:build": "node tools/publish-preview.mjs",
     "serve:test": "node tools/publish-preview.mjs && npx --yes http-server .preview -p 8081 -c-1",
     "test:legal": "node tests/legal-load.v2.e2e.mjs",
-    "test:legal-user": "node tests/legal-user.v2.e2e.mjs"
+    "test:legal-step": "node tests/legal-step.v2.e2e.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

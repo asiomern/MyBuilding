@@ -75,9 +75,11 @@ async function run(name) {
     await pg.waitForFunction(() => !location.hash.startsWith('#/login'), null, { timeout: 20000 });
     await pg.evaluate(() => { const k = Object.keys(localStorage).find((x) => /auth-token/.test(x)); localStorage.setItem('mybuilding.onboardedV2', JSON.parse(localStorage[k]).user.id);
       Object.keys(localStorage).filter((x) => x.startsWith('mybuilding.legalSeen')).forEach((x) => localStorage.removeItem(x)); });
-    await pg.goto(BASE + '#/home'); await pg.waitForSelector('#pvNotice a.btn', { timeout: 20000 });
-    if (name === 'webkit') await pg.tap('#pvNotice a.btn'); else await pg.click('#pvNotice a.btn');
-    ok(await doc('תנאי שימוש'), tag('home notice "לקריאה ואישור" → terms (the iPhone bug)'));
+    await pg.goto(BASE + '#/home'); await pg.waitForSelector('.step-legal a[href="#/terms"]', { timeout: 20000 });
+    if (name === 'webkit') await pg.tap('.step-legal a[href="#/terms"]'); else await pg.click('.step-legal a[href="#/terms"]');
+    ok(await doc('תנאי שימוש'), tag('consent step "תנאי השימוש" → terms (the v15.2 iPhone bug)'));
+    await pg.click('.v2-head .back-btn'); await pg.waitForSelector('.step-legal a[href="#/privacy"]', { timeout: 8000 });
+    await open('.step-legal a[href="#/privacy"]', 'מדיניות פרטיות', 'consent step "מדיניות הפרטיות" → privacy');
     ok(await pg.waitForSelector('#pvOk', { timeout: 10000 }).then(() => true, () => false), tag('signed in, not accepted: the accept button is shown (not tapped)'));
     for (const [h, t] of [['#/terms', 'תנאי שימוש'], ['#/privacy', 'מדיניות פרטיות'], ['#/accessibility', 'הצהרת נגישות']]) {
       await pg.goto(BASE + '#/me'); await pg.waitForSelector(`a[href="${h}"]`, { timeout: 15000 });

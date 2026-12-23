@@ -36,10 +36,11 @@ export async function render(root, { query }) {
   document.body.classList.add('wizard-mode');
   const steps = STEPS();
   if (query.step === undefined) return location.replace('#/welcome?step=0');
+  if (query.step === 'legal') return renderLegal(root, steps.length + 1);
   const i = Math.min(Math.max(parseInt(query.step, 10) || 0, 0), steps.length - 1);
   const st = steps[i];
   const next = () => { location.hash = `#/welcome?step=${i + 1}`; };
-  const finish = async () => { await markDone(); location.replace('#/home'); };
+  const finish = async () => { await markDone(); location.replace((await legalStepNeeded()) ? '#/welcome?step=legal' : '#/home'); };
 
   let foot = cont(i === 0 ? 'בואו נתחיל' : 'המשך');
   let extra = '';
@@ -82,5 +83,60 @@ export async function render(root, { query }) {
     if (s === 'on') toast('ההתראות הופעלו במכשיר הזה', 'success');
     else toast((ENABLE_HELP[s === 'denied' ? 'denied' : r === 'on' ? 'failed' : r] || ENABLE_HELP.failed) + ' אפשר לנסות שוב ב"האזור שלי" ← התראות.', 'error');
     next();
+  });
+}
+
+// ── The consent step (v15.5): the last step of the guide, for a resident who has not accepted the current terms of use
+// and privacy policy. Also reached alone, once, by a resident who did the guide before (home.js). Only the box + the
+// button record consent (server: accept_legal_documents, each document with its version and time). "אחר כך",
+// reading a document or closing the app never do. The "answered" mark is per resident and document versions.
+const legalDocs = async () => {
+  const [{ VERSION: pv }, { VERSION: tv }, { seenKey }] = await Promise.all([import('./privacy-text.js'), import('./terms-text.js'), import('./legal.js')]);
+  return { pv, tv, key: seenKey(state.user.id) };
+};
+// true only when the server says a document is missing AND this resident has not answered the step yet;
+// a failed check (null) → false: nothing is shown, nothing is claimed
+export async function legalStepNeeded() {
+  if (!state.user) return false;
+  const { pv, tv, key } = await legalDocs();
+  try { if (localStorage.getItem(key)) return false; } catch { return false; }
+  const st = await api.legalConsent(pv, tv);
+  return !!st && !(st.privacy && st.terms);
+}
+
+async function renderLegal(root, total) {
+  const { pv, tv, key } = await legalDocs();
+  const st = await api.legalConsent(pv, tv);
+  if (!st || (st.privacy && st.terms)) return location.replace('#/home');     // nothing to accept / cannot check
+  const answered = () => { try { localStorage.setItem(key, '1'); } catch { /* private mode */ } };
+  // the real state: one document may already be accepted (each is recorded on its own)
+  const missing = !st.privacy && !st.terms ? '' : st.privacy
+    ? html`<p class="wiz-text">את מדיניות הפרטיות כבר אישרת. נשאר לאשר את תנאי השימוש.</p>`
+    : html`<p class="wiz-text">את תנאי השימוש כבר אישרת. נשאר לאשר את מדיניות הפרטיות.</p>`;
+  const what = !st.privacy && !st.terms ? 'לתנאי השימוש ולמדיניות הפרטיות' : st.privacy ? 'לתנאי השימוש' : 'למדיניות הפרטיות';
+  root.innerHTML = frame({
+    i: total - 1, total, anim: enterClass('welcome', total - 1), title: 'הפרטיות שלכם חשובה לנו', art: successArt(),
+    body: html`<p class="wiz-text">כתבנו בפשטות מה נשמר, מי רואה מה, ומה האחריות של כל אחד. כדאי לקרוא לפני שממשיכים.</p>${missing}
+      <div class="pv-notice-btns"><a class="btn white" href="#/terms">תנאי השימוש</a><a class="btn white" href="#/privacy">מדיניות הפרטיות</a></div>
+      <label class="consent-row"><input type="checkbox" id="legalChk"><span>קראתי ואני מסכים/ה ${what}</span></label>
+      <p class="form-error" role="alert" id="legalErr"></p>`,
+    foot: html`${cont('אישור והמשך לאפליקציה', true, 'legalOk')}<button class="btn big white" id="legalLater" style="margin-top:10px">אחר כך</button>`,
+  }).s;
+  root.querySelector('.wiz').classList.add('welcome', 'step-legal');
+  root.querySelector('#wizBack')?.remove();          // the last step: forward only (back would loop through home)
+  bindFrame(root);
+  const ok = root.querySelector('#legalOk'), chk = root.querySelector('#legalChk'), err = root.querySelector('#legalErr');
+  chk.addEventListener('change', () => { ok.disabled = !chk.checked; err.textContent = ''; });
+  root.querySelector('#legalLater').addEventListener('click', () => { answered(); location.replace('#/home'); });
+  ok.addEventListener('click', async () => {
+    if (!chk.checked) return;
+    ok.disabled = true; ok.setAttribute('aria-busy', 'true'); err.textContent = '';
+    try {
+      await api.acceptLegal(pv, tv);                                      // throws if the server did not save it
+      answered(); toast('האישור נשמר', 'success'); location.replace('#/home');
+    } catch {
+      ok.disabled = !chk.checked; ok.removeAttribute('aria-busy');
+      err.textContent = 'לא הצלחנו לשמור את האישור. בדקו את החיבור ונסו שוב.';
+    }
   });
 }

@@ -91,16 +91,11 @@ export async function render(root, { isCurrent }) {
   const tick = setInterval(() => (isCurrent() ? draw() : clearInterval(tick)), 60000);   // countdown, once a minute
 }
 
-// One-time notice about the privacy policy for residents who have not accepted it yet. Never blocks anything;
-// "אחר כך" only hides it on this phone (it does NOT count as consent). Shown below everything else on the screen.
+// Terms of use + privacy policy (v15.5): a resident who has not accepted the current versions is taken ONCE to the
+// consent step at the end of the guide (#/welcome?step=legal) – also when the guide was done long ago. Shown again
+// only if it was never answered ("אחר כך" or accepting marks it, per resident and document versions). Nothing here
+// counts as consent; a failed check (null) shows nothing.
 async function privacyNotice(box, isCurrent) {
-  const { seenKey } = await import('./legal.js'); const SEEN_KEY = seenKey(state.user.id);
-  const [{ VERSION: PV }, { VERSION: TV }] = await Promise.all([import('./privacy-text.js'), import('./terms-text.js')]);
-  try { if (localStorage.getItem(SEEN_KEY)) return; } catch { return; }
-  const st = await api.legalConsent(PV, TV);                                       // null = server not ready
-  if (!st || (st.privacy && st.terms) || !isCurrent()) return;
-  box.innerHTML = html`<section class="pv-notice" aria-labelledby="pvNoticeT">
-    <p id="pvNoticeT"><b>פרסמנו תנאי שימוש ומדיניות פרטיות</b><br>מה נשמר, מי רואה מה, ומה האחריות של כל אחד.</p>
-    <div class="pv-notice-btns"><a class="btn primary" href="#/terms">לקריאה ואישור</a><button class="btn ghost" type="button" id="pvLater">אחר כך</button></div></section>`.s;
-  box.querySelector('#pvLater').onclick = () => { try { localStorage.setItem(SEEN_KEY, '1'); } catch { /* ignore */ } box.innerHTML = ''; };
+  const { legalStepNeeded } = await import('./welcome.js');
+  if (await legalStepNeeded() && isCurrent()) location.replace('#/welcome?step=legal');
 }

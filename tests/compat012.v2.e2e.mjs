@@ -54,7 +54,7 @@ console.log('S2 · new client + database without 012');
   await signIn(pg, base);
   await pg.goto(base + '#/home'); await pg.waitForSelector('.v2-hello, .hello-row', { timeout: 15000 }); await pg.waitForTimeout(2500);
   ok(consentAsked > 0, 'the app asked for the consent record (and got "no such table")');
-  ok(await pg.locator('.pv-notice').count() === 0, 'home: no one-time privacy notice when the server cannot record consent');
+  ok(await pg.locator('.step-legal').count() === 0 && !pg.url().includes('step=legal'), 'home: no consent step when the server cannot record consent');
   await pg.goto(base + '#/privacy'); await pg.waitForSelector('.pv-sec'); await pg.waitForTimeout(1200);
   ok(await pg.locator('#pvOk').count() === 0, 'policy page: no accept button without 012 (nothing that would fail)');
   await pg.goto(base + '#/me'); await pg.waitForSelector('a[href="#/privacy"]', { timeout: 15000 });

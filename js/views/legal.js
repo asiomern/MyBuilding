@@ -18,11 +18,13 @@ const para = (p) => Array.isArray(p) ? html`<ul class="pv-list">${p[1].map((li) 
 
 export async function renderDoc(root, doc, { acceptable = false } = {}) {
   const signedIn = !!state.user;
-  if (signedIn && acceptable) try { localStorage.setItem(seenKey(state.user.id), '1'); } catch { /* private mode */ }
+  // reading a document never counts as consent and never hides the consent step (v15.5); opened from that step,
+  // "חזרה" returns to it
+  const back = !signedIn ? '#/login' : state.prevPage?.startsWith('#/welcome?step=legal') ? state.prevPage : '#/me';
   const { TITLE, INTRO, SECTIONS, EFFECTIVE, CONTACT, CONTACT_TEXT, VERSION } = doc;
   const other = TITLE === 'תנאי שימוש' ? ['#/privacy', 'מדיניות הפרטיות'] : ['#/terms', 'תנאי השימוש'];
   root.innerHTML = html`<div class="pv" id="pvP">
-    <div class="v2-head"><a class="back-btn" href="${signedIn ? '#/me' : '#/login'}">${arrowRight()} חזרה</a><h1>${TITLE}</h1></div>
+    <div class="v2-head"><a class="back-btn" href="${back}">${arrowRight()} חזרה</a><h1>${TITLE}</h1></div>
     <p class="pv-meta">${VERSION ? (EFFECTIVE ? `בתוקף מ-${EFFECTIVE} · גרסה ${VERSION}` : 'טיוטה: תאריך הכניסה לתוקף ייקבע בפרסום') : ''}</p>
     <div class="card pv-intro"><p><b>בקצרה:</b> ${INTRO}</p>
       <p><b>לפניות:</b> ${CONTACT.name}, <a dir="ltr" href="mailto:${CONTACT.email}">${CONTACT.email}</a></p>

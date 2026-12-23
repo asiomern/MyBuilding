@@ -84,23 +84,23 @@ ok((await D.sb.from('privacy_consents').select('*')).data?.length === 0, 'avi st
   const r3 = await anon.auth.signUp({ email: `no-terms-${Date.now()}@example.com`, password: 'abcdef12', options: { data: { full_name: 'בלי תנאים', privacy_version: VERSION } } });
   ok(!!r3.error && !r3.data?.user, 'server: privacy policy without the terms of use → refused'); }
 
-// 3c. "אחר כך" (avi): the notice goes away on this phone, she is NOT counted as consenting, and can still accept later from the personal area
+// 3c. "אחר כך" (avi) on the consent step (v15.5): it goes away for her, she is NOT counted as consenting, and can still accept later from the personal area
 { const { ctx, page } = await fresh();
   await page.goto(BASE + '#/login'); await page.fill('[name=email]', acc.users.avi.email); await page.fill('[name=password]', acc.password);
   await page.click('button[type=submit]'); await page.waitForFunction(() => !location.hash.startsWith('#/login'), null, { timeout: 15000 });
   await page.evaluate((u) => localStorage.setItem('mybuilding.onboardedV2', u), D.uid);
-  await page.goto(BASE + '#/home'); await page.waitForSelector('.pv-notice', { timeout: 15000 });
-  await page.getByRole('button', { name: 'אחר כך' }).click();
-  ok(await page.locator('.pv-notice').count() === 0, '"אחר כך" hides the notice');
-  await page.goto(BASE + '#/home'); await page.waitForTimeout(2500);
-  ok(await page.locator('.pv-notice').count() === 0, 'the notice does not come back on this phone');
+  await page.goto(BASE + '#/home'); await page.waitForSelector('.step-legal', { timeout: 15000 });
+  await page.click('#legalLater'); await page.waitForTimeout(1500);
+  ok(page.url().endsWith('#/home'), '"אחר כך" on the consent step → home');
+  await page.goto(BASE + '#/home'); await page.waitForTimeout(5000);
+  ok(await page.locator('.step-legal').count() === 0, 'the step does not come back for her');
   ok((await D.sb.from('privacy_consents').select('*')).data?.length === 0 && (await D.sb.from('terms_consents').select('*')).data?.length === 0, '"אחר כך" is NOT recorded as consent (neither document)');
   await page.goto(BASE + '#/me'); await page.getByRole('link', { name: 'מדיניות פרטיות' }).click();
   await page.waitForSelector('#pvOk', { timeout: 10000 });
-  ok(await page.locator('#pvOk').isVisible(), 'later: personal area → מדיניות פרטיות → "קראתי ואני מאשר/ת" is available (not pressed – dana stays without consent)');
+  ok(await page.locator('#pvOk').isVisible(), 'later: personal area → מדיניות פרטיות → "קראתי ואני מאשר/ת" is available (not pressed – avi stays without consent)');
   await ctx.close(); }
 
-// 4. existing resident (miriam): one-time notice on home → read → accept → recorded once, server time
+// 4. existing resident (miriam): the consent step (v15.5) → read → accept → recorded once, server time
 { const { ctx, page } = await fresh();
   await page.goto(BASE + '#/login'); await page.fill('[name=email]', acc.users.miriam.email); await page.fill('[name=password]', acc.password);
   await page.click('button[type=submit]'); await page.waitForFunction(() => !location.hash.startsWith('#/login'), null, { timeout: 15000 });
@@ -108,17 +108,16 @@ ok((await D.sb.from('privacy_consents').select('*')).data?.length === 0, 'avi st
   const had = (await M.sb.from('terms_consents').select('terms_version').eq('terms_version', TVERSION)).data?.length;
   await page.goto(BASE + '#/home'); await page.waitForTimeout(3000);
   if (!had) {
-    ok(await page.locator('.pv-notice').count() === 1, 'existing resident without consent: the one-time notice is shown on home');
-    ok(await page.locator('.tiles').isVisible(), 'the notice does not block the app');
-    await page.getByRole('link', { name: 'לקריאה ואישור' }).click(); await page.waitForSelector('#pvOk', { timeout: 10000 });
-    await page.click('#pvOk'); await page.waitForSelector('.pv-done', { timeout: 10000 });
+    await page.waitForSelector('.step-legal', { timeout: 10000 }).catch(() => {});
+    ok(await page.locator('.step-legal').count() === 1, 'existing resident without consent: the consent step is shown');
+    await page.check('#legalChk'); await page.click('#legalOk'); await page.waitForFunction(() => location.hash === '#/home', null, { timeout: 10000 });
     const rows = (await M.sb.from('privacy_consents').select('*').eq('policy_version', VERSION)).data;
     const trows = (await M.sb.from('terms_consents').select('*').eq('terms_version', TVERSION)).data;
     ok(rows.length === 1 && trows.length === 1 && trows[0].source === 'in_app' && Math.abs(new Date(trows[0].accepted_at) - Date.now()) < 120000,
       'tapping "קראתי ואני מאשר/ת" → one record per document, each with its version and server time (an earlier privacy record is kept, not duplicated)');
   } else ok(true, '(miriam already accepted in an earlier run – notice/accept steps skipped)');
   await page.goto(BASE + '#/home'); await page.waitForTimeout(2500);
-  ok(await page.locator('.pv-notice').count() === 0, 'after accepting, the notice is gone');
+  ok(await page.locator('.step-legal').count() === 0, 'after accepting, the step is gone');
   await page.goto(BASE + '#/privacy'); await page.waitForSelector('.pv-done', { timeout: 10000 });
   ok(/אישרת/.test(await page.textContent('.pv-done')), 'the policy screen shows that both documents were accepted');
   await page.goto(BASE + '#/terms'); await page.waitForSelector('.pv-done', { timeout: 10000 });
