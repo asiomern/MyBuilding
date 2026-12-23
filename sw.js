@@ -4,13 +4,18 @@
 // Shared data (Supabase, another origin) is never cached – residents never see stale parking or community data.
 // EVERY release needs a NEW name here (even a small fix): the install below deletes this cache if it fails,
 // and the browser only installs a changed worker – a reused name would mix or remove the running version.
-const CACHE = 'mybuilding-shell-v15.2';
+const CACHE = 'mybuilding-shell-v15.3';
+// the legal documents (~34 KB, last line) are installed with the version too, so the home-screen notice opens them
+// without the network (v15.3 fix: fetched only on tap, a failed fetch – weak network, a site update in progress –
+// showed an error page).
 // what the first screen needs; everything else of ours is cached the first time it is used
 const SHELL = ['./', 'js/lib/placeholder.js', 'index.html', 'manifest.webmanifest', 'css/styles.css', 'css/v2.css', 'css/v3.css',
   'js/vendor/supabase-2.121.0.umd.js', 'js/app.js', 'js/config.js', 'js/supabase.js', 'js/state.js', 'js/api.js', 'js/realtime.js',
   'js/ui.js', 'js/pwa.js', 'js/lib/format.js', 'js/lib/time.js', 'js/views/welcome.js', 'js/views/home.js', 'js/views/art.js',
   'js/views/illus.js', 'js/views/scenes.js', 'js/views/wizard.js', 'assets/fonts/rubik-hebrew.woff2', 'assets/fonts/rubik-latin.woff2', 'assets/icon.svg', 'assets/icon-192.png',
-  'assets/illustrations/11-building-welcome-480.webp'];
+  'assets/illustrations/11-building-welcome-480.webp',
+  'js/views/legal.js', 'js/views/legal-meta.js', 'js/views/privacy.js', 'js/views/privacy-text.js', 'js/views/terms.js',
+  'js/views/terms-text.js', 'js/views/accessibility.js', 'js/views/accessibility-text.js'];
 self.addEventListener('install', (e) => {
   // cache: 'reload' → straight from the server, never an older copy from the HTTP cache.
   // CODE (html / css / js) is all-or-nothing, with retries: if any of it cannot be fetched, this version is NOT

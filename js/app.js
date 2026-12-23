@@ -164,7 +164,11 @@ export async function route() {
   } catch (e) {
     console.error(e);
     bootDone();
-    if (token === renderToken) root.innerHTML = html`<div class="card error-card">${icon('shield')}<p>לא ניתן לטעון את הדף.</p><p class="muted small">${e.message || e}</p><a class="btn" href="#/home">חזרה לבית</a></div>`.s;
+    // a screen's file could not be downloaded (weak network, a site update in progress): plain words + try again
+    // (reload = this screen again, fresh). Other errors keep their message.
+    const load = /import|module|fetch/i.test(String(e?.message || e)) && /TypeError|SyntaxError/.test(e?.name || '');
+    if (token === renderToken) root.innerHTML = html`<div class="card error-card">${icon('shield')}<p>לא ניתן לטעון את הדף.</p>${load ? html`<p class="muted small">ייתכן שהחיבור חלש. בדקו את החיבור ונסו שוב.</p><button class="btn primary" type="button" id="errRetry">לנסות שוב</button>` : html`<p class="muted small">${e.message || e}</p>`}<a class="btn" href="#/home">חזרה לבית</a></div>`.s;
+    root.querySelector('#errRetry')?.addEventListener('click', () => location.reload());
   }
 }
 
